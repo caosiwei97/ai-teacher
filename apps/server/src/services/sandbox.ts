@@ -42,25 +42,6 @@ async function deleteSandbox(id: string): Promise<void> {
   await fetch(`${OPENSANDBOX_URL}/v1/sandboxes/${id}`, { method: "DELETE" }).catch(() => {});
 }
 
-export async function cleanupOrphanSandboxes(): Promise<number> {
-  try {
-    const res = await fetch(`${OPENSANDBOX_URL}/v1/sandboxes`);
-    if (!res.ok) return 0;
-    const data = (await res.json()) as { items?: SandboxInfo[]; sandboxes?: SandboxInfo[] } | SandboxInfo[];
-    const list = Array.isArray(data) ? data : (data.items ?? data.sandboxes ?? []);
-    let count = 0;
-    for (const sb of list) {
-      if (sb.id !== cachedSandboxId) {
-        await deleteSandbox(sb.id);
-        count++;
-      }
-    }
-    return count;
-  } catch {
-    return 0;
-  }
-}
-
 export function registerShutdownHook(): void {
   const shutdown = async () => {
     if (cachedSandboxId) {
@@ -178,21 +159,6 @@ async function ensureSandboxInner(llmConfig?: SandboxLlmConfig): Promise<string>
     cachedSandboxId = null;
     cachedExecdUrl = null;
   }
-
-  try {
-    const listRes = await fetch(`${OPENSANDBOX_URL}/v1/sandboxes`);
-    if (listRes.ok) {
-      const data = (await listRes.json()) as { items?: SandboxInfo[]; sandboxes?: SandboxInfo[] } | SandboxInfo[];
-      const list = Array.isArray(data) ? data : (data.items ?? data.sandboxes ?? []);
-      const running = list.find((sb) => sb.status.state === "Running");
-      if (running) {
-        const execdUrl = await getExecdUrl(running.id);
-        cachedSandboxId = running.id;
-        cachedExecdUrl = execdUrl;
-        return execdUrl;
-      }
-    }
-  } catch {}
 
   const id = await createSandbox(llmConfig);
   await waitForSandbox(id);

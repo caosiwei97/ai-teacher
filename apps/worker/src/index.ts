@@ -1,4 +1,5 @@
 import "@ai-teacher/shared/services/load-env";
+import { resolvePorts } from "@ai-teacher/shared/services/port-config";
 import Redis from "ioredis";
 import { Queue } from "bullmq";
 import { createServer } from "http";
@@ -9,7 +10,7 @@ import { createSourceProcessingWorker } from "./processors/source-processing";
 
 const REDIS_URL = process.env.REDIS_URL || "redis://localhost:26379";
 const QUEUE_NAME = "chat-turn";
-const WORKER_PORT = Number(process.env.WORKER_PORT || 38423);
+const { WORKER_PORT } = resolvePorts({}, process.env);
 
 async function recoverOrphanedJobs() {
   const orphans = await prisma.message.findMany({

@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-const API = process.env.API_URL ?? "http://localhost:48422";
+import { testApi as API } from "./environment";
 
 test.describe.configure({ mode: "serial" });
 

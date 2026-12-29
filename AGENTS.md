@@ -10,6 +10,7 @@
 
 ## 按需阅读
 
+- 启动、对话、沙箱与测试故障排查见 `.agents/skills/troubleshooting/SKILL.md`。
 - 功能开发、缺陷修复和重构流程见 `.agents/skills/sdd-workflow/SKILL.md`。
 - 方案讨论和实施步骤见 `.agents/references/实施纪律.md`。
 - 验证、E2E 映射和证据要求见 `.agents/references/质量门控.md`。

@@ -3,7 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "engines": {
-    "pnpm": ">=10"
+    "pnpm": ">=10",
+    "node": ">=22.22.1"
   },
   "scripts": {
     "preinstall": "npx only-allow pnpm",
@@ -23,10 +24,10 @@
     "docker:down": "docker compose down",
     "setup:env": "node scripts/setup-env.mjs",
     "bootstrap": "run-s setup:env docker:up db:generate db:migrate",
-    "dev": "node scripts/kill-ports.mjs && pnpm db:generate && run-p dev:*",
-    "migrate": "node scripts/kill-ports.mjs && pnpm db:generate && pnpm db:migrate && run-p dev:*",
-    "fresh": "rm -rf apps/web/dist && node scripts/kill-ports.mjs && pnpm db:generate && pnpm db:migrate && run-p dev:*",
-    "start": "node scripts/kill-ports.mjs && pnpm db:generate && run-p start:*",
+    "dev": "node scripts/ports.mjs && pnpm db:generate && run-p dev:*",
+    "migrate": "node scripts/ports.mjs && pnpm db:generate && pnpm db:migrate && run-p dev:*",
+    "fresh": "node scripts/ports.mjs && rm -rf apps/web/dist && pnpm db:generate && pnpm db:migrate && run-p dev:*",
+    "start": "node scripts/ports.mjs && pnpm db:generate && run-p start:*",
     "start:web": "pnpm --filter @ai-teacher/web start",
     "start:server": "pnpm --filter @ai-teacher/server start",
     "start:worker": "pnpm --filter @ai-teacher/worker start",
@@ -37,7 +38,9 @@
     "check:deps": "node scripts/check-deps.mjs",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "prepare": "husky"
+    "prepare": "husky",
+    "doctor": "node scripts/doctor.mjs",
+    "ports:kill": "node scripts/ports.mjs --kill"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
@@ -52,7 +55,8 @@
     ]
   },
   "lint-staged": {
-    "*.{md,css,json,yaml,yml}": "prettier --write"
+    "*.{md,css,json,yaml,yml}": "prettier --write",
+    "*.{ts,tsx}": "eslint --no-warn-ignored"
   },
   "devDependencies": {
     "@playwright/test": "^1.59.1",

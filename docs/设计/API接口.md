@@ -8,8 +8,11 @@
 
 ## 接口概览
 
+`GET /health` 返回 HTTP 200 和 `{"ok":true}`，仅表示进程存活，异步初始化可能尚未完成。
+
 | 方法   | 路径                                       | 说明                                              | 状态 |
 | ------ | ------------------------------------------ | ------------------------------------------------- | ---- |
+| GET    | `/health`                                  | 仅检查进程存活                                    | ✅   |
 | POST   | `/api/sessions`                            | 创建学习会话                                      | ✅   |
 | GET    | `/api/sessions`                            | 获取会话列表（排除已归档）                        | ✅   |
 | GET    | `/api/sessions/:id`                        | 获取会话详情                                      | ✅   |
@@ -691,7 +694,7 @@ GET /api/chat/:sessionId/stream
 ### 说明
 
 - 用于 SSE 断线后重新连接到现有会话的流式通道
-- 通过 Redis Pub/Sub 订阅 `chat:{sessionId}` 频道
+- 通过 Redis Pub/Sub 订阅 `{prefix}:chat:{sessionId}` 频道，前缀默认取 Redis DB 编号（如 db0），可用 REDIS_CHANNEL_PREFIX 覆盖
 - 如果会话已有正在执行的 Agent 任务，会接续收到后续 SSE 事件
 - 前端通过 Hono Server 的 SSE 流式重连端点恢复连接
 
@@ -709,7 +712,7 @@ POST /api/chat/:sessionId/abort
 
 #### 说明
 
-- 前端 `stop()` 时调用，向 Redis control channel `chat:{sessionId}:control` 发布 `{type:"abort"}`
+- 前端 `stop()` 时调用，向 Redis control channel `{prefix}:chat:{sessionId}:control` 发布 `{type:"abort"}`
 - worker 订阅该 channel，收到后触发 `AbortController.abort()`，runAgentLoop 在循环顶部 + fullStream 内检查 `abortSignal.aborted` 中断，`streamText` 也传入 abortSignal 中断 HTTP 流
 - 中止后 worker 发 `{type:"done", reason:"aborted"}`，避免 job 继续跑完浪费资源（修复原 stop() 仅断开 SSE 读取、worker 仍跑完的问题）
 

@@ -1,7 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 
-const TEST_DATABASE_URL =
-  "postgresql://postgres:postgres@localhost:25432/ai_teacher_test";
+import { TEST_DATABASE_URL } from "./environment";
 
 async function resetTestDb(prisma: PrismaClient) {
   // 删除顺序遵从外键依赖：session 引用 source + llmConfig + user，须先删 session

@@ -1,3 +1,4 @@
+import { chatChannels } from "@ai-teacher/shared/services/chat-channels";
 import { Hono } from "hono";
 import { z } from 'zod';
 import { zValidator } from "@hono/zod-validator";
@@ -32,7 +33,7 @@ function subscribeAndStream(c: any, sessionId: string) {
     const controlPublisher = new Redis(REDIS_URL, {
       maxRetriesPerRequest: null,
     });
-    const channel = `chat:${sessionId}`;
+    const { stream: channel, control } = chatChannels(sessionId, REDIS_URL);
 
     const incoming: Array<{ ch: string; payload: string }> = [];
     let wake: (() => void) | null = null;
@@ -52,7 +53,7 @@ function subscribeAndStream(c: any, sessionId: string) {
       subscriber.disconnect();
       controlPublisher
         .publish(
-          `chat:${sessionId}:control`,
+          control,
           JSON.stringify({ type: "abort" }),
         )
         .catch(() => {});
@@ -187,7 +188,7 @@ export const chatRoute = new Hono()
     const sessionId = c.req.param("sessionId");
     const publisher = new Redis(REDIS_URL);
     await publisher.publish(
-      `chat:${sessionId}:control`,
+      chatChannels(sessionId, REDIS_URL).control,
       JSON.stringify({ type: "abort" }),
     );
     publisher.quit();

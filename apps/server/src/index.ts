@@ -1,4 +1,5 @@
 import "@ai-teacher/shared/services/load-env";
+import { resolvePorts } from "@ai-teacher/shared/services/port-config";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
@@ -18,7 +19,7 @@ import { sandboxRoute } from "./routes/sandbox";
 import { llmConfigRoute } from "./routes/llm-config";
 import { sourcesRoute } from "./routes/sources";
 import { observabilityRoute } from "./routes/observability";
-import { cleanupOrphanSandboxes, ensureSandbox, registerShutdownHook } from "./services/sandbox";
+import { ensureSandbox, registerShutdownHook } from "./services/sandbox";
 import { ensureBucket } from "@ai-teacher/shared/services/storage";
 import { backfillLlmConfigsFromEnv } from "@ai-teacher/shared/services/llm-backfill";
 import { prisma } from "@ai-teacher/db";
@@ -26,7 +27,10 @@ import { prisma } from "@ai-teacher/db";
 const app = new Hono();
 
 app.use("*", logger());
-app.use("*", cors({ origin: "http://localhost:38421", credentials: true }));
+const { WEB_PORT: webPort, SERVER_PORT: port } = resolvePorts({}, process.env);
+const origins = [`http://localhost:${webPort}`, `http://127.0.0.1:${webPort}`];
+app.use("*", cors({ origin: origins, credentials: true }));
+app.get("/health", (c) => c.json({ ok: true }));
 app.onError(errorHandler);
 
 // Mount more specific routes before less specific ones
@@ -44,8 +48,6 @@ app.route("/api/llm", llmConfigRoute);
 app.route("/api/sources", sourcesRoute);
 app.route("/api/observability", observabilityRoute);
 
-const port = Number(process.env.SERVER_PORT) || 38422;
-
 const server = createAdaptorServer({ fetch: app.fetch, port });
 
 const wss = new WebSocketServer({ noServer: true });
@@ -58,7 +60,7 @@ server.on("upgrade", async (req, socket, head) => {
   }
 
   const origin = req.headers.origin;
-  if (origin && origin !== "http://localhost:38421") {
+  if (origin !== undefined && !origins.includes(origin)) {
     socket.destroy();
     return;
   }
@@ -105,8 +107,6 @@ if (!(prisma as unknown as Record<string, unknown>).interviewResult) {
 
 server.listen(port, async () => {
   registerShutdownHook();
-  const cleaned = await cleanupOrphanSandboxes();
-  if (cleaned > 0) console.log(`[server] Cleaned up ${cleaned} orphan sandbox(es)`);
   // MinIO bucket 幂等创建（fire-and-forget：失败仅日志，不阻断 server 启动）
   ensureBucket().catch((err) => console.error(`[storage] ensureBucket failed: ${err.message}`));
   // 启动时回填 .env 的 LLM KEY 到 DB（幂等，失败不阻塞启动）
