@@ -1,0 +1,31 @@
+scripts/check-doc-consistency.mjs
+  2de798ef2a66106f 16,159-199,208,213-214,216-219,224,229,261,263-265
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.9.9",
+  "base_commit_sha": "cca5b2ab0207b9b4076d389be702ac34d1803357",
+  "prompts": {
+    "2de798ef2a66106f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c023-385e-7d30-86ea-b36636048520",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "caosiwei97 <46233693+caosiwei97@users.noreply.github.com>",
+      "messages": [],
+      "total_additions": 55,
+      "total_deletions": 16,
+      "accepted_lines": 55,
+      "overriden_lines": 0,
+      "messages_url": "https://gitai.cvte.com/cas/d77582878fcb21d6d2180e954093b159c55c855ebf5f8c77baadac6e9896d01f",
+      "token_usage": {
+        "input_tokens": 51147,
+        "output_tokens": 7416,
+        "cache_read_tokens": 1120439,
+        "cache_creation_tokens": null,
+        "total_cost": null
+      }
+    }
+  }
+}
