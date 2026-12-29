@@ -1,10 +1,9 @@
 import { PrismaClient } from "@prisma/client";
-import { execSync } from "child_process";
+import { execFileSync } from "child_process";
 import fs from "fs";
 import path from "path";
 
-const TEST_DATABASE_URL =
-  "postgresql://postgres:postgres@localhost:25432/ai_teacher_test";
+import { TEST_DATABASE_URL } from "./environment";
 const DEFAULT_DATABASE_URL =
   "postgresql://postgres:postgres@localhost:25432/ai_teacher";
 
@@ -79,9 +78,9 @@ export default async function globalSetup() {
   await ensureTestDb(defaultPrisma);
   await defaultPrisma.$disconnect();
 
-  execSync(
-    `DATABASE_URL=${TEST_DATABASE_URL} npx prisma migrate deploy --schema packages/db/prisma/schema.prisma`,
-    { stdio: "pipe" },
+  execFileSync(
+    "pnpm", ["exec", "prisma", "migrate", "deploy"],
+    { cwd: "packages/db", env: { ...process.env, DATABASE_URL: TEST_DATABASE_URL }, stdio: "pipe" },
   );
 
   const testPrisma = new PrismaClient({
@@ -91,8 +90,8 @@ export default async function globalSetup() {
   await resetTestDb(testPrisma);
   await testPrisma.$disconnect();
 
-  execSync(
-    `DATABASE_URL=${TEST_DATABASE_URL} npx tsx packages/db/prisma/seed.ts`,
-    { stdio: "inherit" },
+  execFileSync(
+    "pnpm", ["exec", "tsx", "prisma/seed.ts"],
+    { cwd: "packages/db", env: { ...process.env, DATABASE_URL: TEST_DATABASE_URL }, stdio: "inherit" },
   );
 }

@@ -1,3 +1,4 @@
+import { chatChannels } from "@ai-teacher/shared/services/chat-channels";
 import { Worker as BullWorker } from "bullmq";
 import Redis from "ioredis";
 import { prisma } from "@ai-teacher/db";
@@ -337,14 +338,13 @@ export function createChatTurnWorker(
     "chat-turn",
     async (job) => {
       const { messageId, sessionId, messages } = job.data;
-      const channel = `chat:${sessionId}`;
+      const { stream: channel, control: controlChannel } = chatChannels(sessionId, REDIS_URL);
 
       const abortController = new AbortController();
       const controlSubscriber = new Redis(REDIS_URL, {
         maxRetriesPerRequest: null,
         enableReadyCheck: false,
       });
-      const controlChannel = `chat:${sessionId}:control`;
       controlSubscriber.on("message", (_ch, payload) => {
         try {
           const msg = JSON.parse(payload);

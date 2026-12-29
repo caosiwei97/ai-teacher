@@ -1,7 +1,7 @@
 
 import { useMemo } from "react";
 
-const API = import.meta.env.VITE_API_URL ?? "http://localhost:38422";
+const API = import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, "") || "";
 
 export function useSandboxApi() {
   return useMemo(() => ({
@@ -47,6 +47,6 @@ export function useSandboxApi() {
 }
 
 export function getSandboxWsUrl(sessionId: string): string {
-  const base = API.replace(/^http/, "ws");
+  const base = (API || window.location.origin).replace(/^http/, "ws");
   return `${base}/api/sandbox/pty/${sessionId}/ws`;
 }

@@ -3,11 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "vite --port 38421",
+    "dev": "vite",
     "dev:test": "vite",
-    "dev:fresh": "rm -rf dist && vite --port 38421",
+    "dev:fresh": "rm -rf dist && vite",
     "build": "vite build",
-    "start": "vite preview --port 38421",
+    "start": "vite preview",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
