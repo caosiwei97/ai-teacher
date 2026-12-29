@@ -1,0 +1,37 @@
+scripts/check-doc-consistency.mjs
+  2de798ef2a66106f 6-17,162-237,244
+.agents/skills/sdd-workflow/SKILL.md
+  2de798ef2a66106f 1-57
+.claude/skills
+  2de798ef2a66106f 1
+AGENTS.md
+  2de798ef2a66106f 13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.9.9",
+  "base_commit_sha": "25d073abb4e8ce394b7f2e2cae9aed833aaa98b7",
+  "prompts": {
+    "2de798ef2a66106f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c023-385e-7d30-86ea-b36636048520",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "caosiwei97 <46233693+caosiwei97@users.noreply.github.com>",
+      "messages": [],
+      "total_additions": 148,
+      "total_deletions": 2,
+      "accepted_lines": 148,
+      "overriden_lines": 0,
+      "messages_url": "https://gitai.cvte.com/cas/482a6eb7431d9b4f6e389571f0841050217e5b805c48333cca3008fe2e15abaa",
+      "token_usage": {
+        "input_tokens": 39519,
+        "output_tokens": 4271,
+        "cache_read_tokens": 564616,
+        "cache_creation_tokens": null,
+        "total_cost": null
+      }
+    }
+  }
+}
