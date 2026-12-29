@@ -11,6 +11,7 @@
     "dev:server": "pnpm --filter @ai-teacher/server dev",
     "dev:worker": "pnpm --filter @ai-teacher/worker dev",
     "build": "pnpm -r build",
+    "verify": "pnpm typecheck && pnpm lint && pnpm check:deps && pnpm test:unit && pnpm check:docs && pnpm --filter @ai-teacher/web build",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
     "format": "prettier --write .",
