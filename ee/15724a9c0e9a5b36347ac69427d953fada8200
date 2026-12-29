@@ -1,0 +1,99 @@
+.github/PULL_REQUEST_TEMPLATE.md
+  250667669e8e5205 1-11
+apps/web/package.json
+  250667669e8e5205 6,8,10
+package.json
+  250667669e8e5205 6-7,27-30,41-43,58-59
+packages/shared/src/services/port-config.test.ts
+  250667669e8e5205 1-25
+apps/server/src/routes/chat.ts
+  250667669e8e5205 1,36,56,191
+scripts/local-env.mjs
+  250667669e8e5205 1-28
+packages/shared/src/services/port-config.ts
+  250667669e8e5205 1-36
+apps/web/src/hooks/use-sandbox-api.ts
+  250667669e8e5205 4,50
+packages/shared/src/services/chat-channels.ts
+  250667669e8e5205 1-13
+docs/设计/API接口.md
+  250667669e8e5205 11-12,15,697,715
+packages/shared/src/services/chat-channels.test.ts
+  250667669e8e5205 1-23
+e2e/environment.ts
+  250667669e8e5205 1-10
+apps/worker/src/index.ts
+  250667669e8e5205 2,13
+docs/设计/技术架构.md
+  250667669e8e5205 13,925-930,935,957,962,980
+apps/server/src/index.ts
+  250667669e8e5205 2,22,30-33,63
+e2e/sandbox-ide.spec.ts
+  250667669e8e5205 3
+apps/web/src/hooks/use-code-exec.ts
+  250667669e8e5205 4
+scripts/listeners.mjs
+  250667669e8e5205 1-17
+.env.example
+  250667669e8e5205 10-12,46-47
+scripts/setup-env.mjs
+  250667669e8e5205 2,4-9,16
+apps/web/src/hooks/use-sandbox-api.test.ts
+  250667669e8e5205 1-41
+apps/server/src/services/sandbox-isolation.test.ts
+  250667669e8e5205 1-38
+AGENTS.md
+  250667669e8e5205 13
+apps/web/vite.config.ts
+  250667669e8e5205 1,4,6-28
+e2e/global-teardown.ts
+  250667669e8e5205 3
+README.md
+  250667669e8e5205 12,14,20,24,32-34,38,102-103,118
+packages/db/package.json
+  250667669e8e5205 8
+scripts/ports.mjs
+  250667669e8e5205 1-67
+playwright.config.ts
+  250667669e8e5205 2,4-17,28,41-44
+.agents/references/缓存与重启.md
+  250667669e8e5205 3,5,7,9,11-19
+.github/workflows/ci.yml
+  250667669e8e5205 19,24
+apps/worker/src/processors/chat-turn.ts
+  250667669e8e5205 1,341
+e2e/global-setup.ts
+  250667669e8e5205 2,6,81-83,93-95
+scripts/doctor.mjs
+  250667669e8e5205 1-180
+.agents/skills/troubleshooting/SKILL.md
+  250667669e8e5205 1-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.9.9",
+  "base_commit_sha": "ee15724a9c0e9a5b36347ac69427d953fada8200",
+  "prompts": {
+    "250667669e8e5205": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c069-933c-7451-b192-3d6f79483da5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "caosiwei97 <46233693+caosiwei97@users.noreply.github.com>",
+      "messages": [],
+      "total_additions": 787,
+      "total_deletions": 318,
+      "accepted_lines": 690,
+      "overriden_lines": 0,
+      "messages_url": "https://gitai.cvte.com/cas/e07642c375a7321598c00c32553e227cd1822bc993b7e0aaedcbb623c9d78582",
+      "token_usage": {
+        "input_tokens": 99903,
+        "output_tokens": 19303,
+        "cache_read_tokens": 2559469,
+        "cache_creation_tokens": null,
+        "total_cost": null
+      }
+    }
+  }
+}
