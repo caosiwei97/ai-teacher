@@ -1,0 +1,49 @@
+packages/shared/src/services/interview-service.ts
+  7279b95c79dbd613 94-103,241,249-275
+apps/worker/src/agent/turn-ui.ts
+  7279b95c79dbd613 32-34,53,59-66,74-91
+apps/worker/src/agent/turn-ui.test.ts
+  7279b95c79dbd613 44-73
+e2e/chat.spec.ts
+  7279b95c79dbd613 41-73
+apps/worker/src/agent/run-agent-loop.ts
+  7279b95c79dbd613 46,55,129,139,142,169-175,189-199,288,357,394,400-401,404,466,471
+apps/worker/src/processors/chat-turn.ts
+  7279b95c79dbd613 12,80-82,153,179,208
+packages/shared/src/services/interview-service.test.ts
+  7279b95c79dbd613 259-287
+apps/worker/src/agent/modes/policy.test.ts
+  7279b95c79dbd613 158-173
+apps/worker/src/agent/modes/dialogue.ts
+  7279b95c79dbd613 185
+apps/worker/src/agent/run-agent-loop.test.ts
+  7279b95c79dbd613 189,252,267-379
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.9.9",
+  "base_commit_sha": "15d4b6ac7596fda5548039630a96f8f01ddb0810",
+  "prompts": {
+    "7279b95c79dbd613": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c0c7-db80-7522-ad91-473729da8d04",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "caosiwei97 <46233693+caosiwei97@users.noreply.github.com>",
+      "messages": [],
+      "total_additions": 357,
+      "total_deletions": 60,
+      "accepted_lines": 332,
+      "overriden_lines": 0,
+      "messages_url": "https://gitai.cvte.com/cas/ea25a4757bea976d853f6078744fadb346533a2087dc32d00680e51a04af0e96",
+      "token_usage": {
+        "input_tokens": 248722,
+        "output_tokens": 49104,
+        "cache_read_tokens": 17599494,
+        "cache_creation_tokens": null,
+        "total_cost": null
+      }
+    }
+  }
+}
