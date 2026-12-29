@@ -1,0 +1,115 @@
+apps/server/src/routes/chat.ts
+  7279b95c79dbd613 114-119
+apps/worker/src/agent/modes/interview.ts
+  7279b95c79dbd613 1-119
+apps/worker/src/agent/tools/finalize-interview.ts
+  7279b95c79dbd613 16
+apps/worker/src/agent/modes/policy.test.ts
+  7279b95c79dbd613 1-157
+packages/shared/src/services/observability.test.ts
+  7279b95c79dbd613 90,144,309,367,370,373-414
+apps/worker/src/agent/tools/delegate-task.ts
+  7279b95c79dbd613 1-6,9-14,48-49,75,88,91-93,100-101,112-114,117
+apps/worker/src/processors/chat-turn.ts
+  7279b95c79dbd613 1-5,10,12,17-26,42-46,57,80,84-97,107-111,114-117,119-120,122-125,127-136,140-148,150-161,163-167,169-177,180-182,188-197,204-205,225-227
+packages/shared/src/services/diagnostic.ts
+  7279b95c79dbd613 5-6,24,29,65-67,71-73,96,105-107,111-113
+apps/worker/src/agent/modes/diagnostic.test.ts
+  7279b95c79dbd613 1-27
+apps/worker/src/agent/compaction.ts
+  7279b95c79dbd613 1-5,47-49,53-56,67-69,73-76
+apps/worker/src/agent/modes/provider.test.ts
+  7279b95c79dbd613 1-52
+apps/worker/src/agent/turn-ui.ts
+  7279b95c79dbd613 1-65
+apps/worker/src/agent/tools/render-ui.ts
+  7279b95c79dbd613 150,187
+docs/设计/Prompt设计.md
+  7279b95c79dbd613 15-16,43-49,91,112,136,142,144,558,570,576,579,583
+apps/worker/src/agent/prompts/tutor.ts
+  7279b95c79dbd613 1,19,39,47,53-54,57-59,65-68,89-90,117,132,138,161,183,185
+apps/worker/src/agent/tools/assess-mastery.ts
+  7279b95c79dbd613 104-106,123,198,200,202
+apps/worker/src/agent/modes/diagnostic.ts
+  7279b95c79dbd613 1-71
+packages/shared/src/services/observed-llm.ts
+  7279b95c79dbd613 1-110
+apps/worker/src/agent/tools/generate-roadmap.test.ts
+  7279b95c79dbd613 1-55
+apps/worker/src/agent/tool-side-effects.ts
+  7279b95c79dbd613 1-57
+apps/worker/src/agent/loop-detector.ts
+  7279b95c79dbd613 2,15
+packages/shared/src/services/observability.ts
+  7279b95c79dbd613 3,12-20,191,208,282-283,295-298,340-341,355-358,392,395,499-500,520-521,523,525-526,528-529,531,544,551-555,583-584,596,604,609-617,619-632,707,713-715,732,738,766,772-774,795,801-802,822
+docs/设计/技术架构.md
+  7279b95c79dbd613 716-722,738,757,773-774
+apps/server/src/routes/suggest-reply.ts
+  7279b95c79dbd613 2,4,28-30,37-39
+packages/shared/src/services/review-service.ts
+  7279b95c79dbd613 61,114,431
+packages/shared/src/services/observed-llm.test.ts
+  7279b95c79dbd613 1-37
+apps/worker/src/agent/tools/ask-question.ts
+  7279b95c79dbd613 12,26,54,59
+apps/worker/src/agent/modes/dialogue.ts
+  7279b95c79dbd613 1-238
+apps/worker/src/agent/loop-detector.test.ts
+  7279b95c79dbd613 7-8,28,30-31,35,37-38
+apps/worker/src/agent/modes/provider.ts
+  7279b95c79dbd613 1-58
+e2e/learn.spec.ts
+  7279b95c79dbd613 105-108,118,123-133
+apps/worker/src/agent/turn-ui.test.ts
+  7279b95c79dbd613 1-43
+apps/worker/src/agent/modes/tools.ts
+  7279b95c79dbd613 1-94
+apps/worker/src/agent/run-agent-loop.ts
+  7279b95c79dbd613 2-9,22,34,45-46,53-54,56-62,64-66,70,87-92,97,101-102,104-105,107-137,139-141,143-153,155,158-164,166-193,196-204,206-246,248-271,274-276,279,281-399,402,404-406,408,410-437,441-455,459-463,465-472,474,476-483
+apps/worker/src/agent/run-agent-loop.test.ts
+  7279b95c79dbd613 1-266
+apps/worker/src/agent/modes/review.ts
+  7279b95c79dbd613 1-29
+apps/worker/src/agent/types.ts
+  7279b95c79dbd613 2-5,13-15
+packages/shared/src/services/interview-service.ts
+  7279b95c79dbd613 84,97-100,148-149,191-195,215-219,223-240,247
+e2e/interview.spec.ts
+  7279b95c79dbd613 291-293,320-324,327-329,332-334
+apps/worker/src/agent/modes/index.ts
+  7279b95c79dbd613 1-15
+apps/worker/src/agent/modes/policy.ts
+  7279b95c79dbd613 1-72
+apps/worker/src/agent/tools/assess-mastery.test.ts
+  7279b95c79dbd613 382-404
+apps/worker/src/agent/tools/generate-roadmap.ts
+  7279b95c79dbd613 3,8-9,13-37,49,95-98,101-110,113,166,170,211
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.9.9",
+  "base_commit_sha": "32e77bea627c404a51200d2845873b76fc9c988f",
+  "prompts": {
+    "7279b95c79dbd613": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c0c7-db80-7522-ad91-473729da8d04",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "caosiwei97 <46233693+caosiwei97@users.noreply.github.com>",
+      "messages": [],
+      "total_additions": 3036,
+      "total_deletions": 2378,
+      "accepted_lines": 2528,
+      "overriden_lines": 0,
+      "messages_url": "https://gitai.cvte.com/cas/61b5d21b155e01476ceb1da0ad6d723372eff32d08d5200c21a19540290d447a",
+      "token_usage": {
+        "input_tokens": 217016,
+        "output_tokens": 40331,
+        "cache_read_tokens": 12953413,
+        "cache_creation_tokens": null,
+        "total_cost": null
+      }
+    }
+  }
+}
