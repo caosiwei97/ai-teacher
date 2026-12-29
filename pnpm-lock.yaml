@@ -90,9 +90,6 @@ importers:
       bullmq:
         specifier: ^5.76.6
         version: 5.76.6
-      dotenv:
-        specifier: ^16.4.0
-        version: 16.6.1
       hono:
         specifier: ^4.7.0
         version: 4.12.18
@@ -304,6 +301,9 @@ importers:
       ai:
         specifier: ^6.0.177
         version: 6.0.177(zod@4.4.3)
+      dotenv:
+        specifier: ^16.4.0
+        version: 16.6.1
       pdf-parse:
         specifier: ^2.4.5
         version: 2.4.5

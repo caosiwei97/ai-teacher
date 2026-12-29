@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "@ai-teacher/shared/services/load-env";
 import Redis from "ioredis";
 import { Queue } from "bullmq";
 import { createServer } from "http";

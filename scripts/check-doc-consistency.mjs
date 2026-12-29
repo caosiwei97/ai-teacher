@@ -126,22 +126,26 @@ function checkPorts() {
   };
 }
 
-// 检查 6: AGENTS.md §3.1 索引的 references 文件存在性
+// 检查 6: AGENTS.md 索引的 references 文件存在性
 function checkReferencesExist() {
   const agentsMd = read("AGENTS.md");
   const refs = [
     ...agentsMd.matchAll(/`\.agents\/references\/([^`]+\.md)`/g),
   ].map((m) => m[1]);
+  const unlisted = readdirSync(join(ROOT, ".agents/references")).filter(
+    (file) => file.endsWith(".md") && !refs.includes(file),
+  );
   const missing = refs.filter(
     (r) => !existsSync(join(ROOT, ".agents/references", r)),
   );
+  const passed = refs.length > 0 && !missing.length && !unlisted.length;
   return {
     name: "AGENTS.md 索引的 references 文件存在性",
-    passed: missing.length === 0,
+    passed,
     message:
-      missing.length === 0
+      passed
         ? `${refs.length} 个 references 文件均存在`
-        : `缺失: [${missing.join(", ")}]`,
+        : `缺失: [${missing.join(", ")}]，未索引: [${unlisted.join(", ")}]`,
   };
 }
 

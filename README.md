@@ -15,6 +15,14 @@ pnpm bootstrap
 pnpm dev
 ```
 
+### 配置与验证
+
+使用 Node.js 20.19+ 和 pnpm 10。运行 `pnpm setup:env` 初始化根目录 `.env`，已有文件会保留。脚本会移除三个应用目录中的旧 .env 软链，普通文件请自行核对并迁移。Web 读取根目录的 VITE_ 变量，Server 和 Worker 从同一文件补充未设置的变量。外部注入优先。
+
+首次验证先执行 `pnpm install --frozen-lockfile` 和 `pnpm db:generate`。运行 `pnpm verify` 依次完成类型检查、Lint、依赖检查、单元测试、文档检查和 Web 构建。E2E 需单独运行。协作流程见 [AGENTS.md](AGENTS.md)。
+
+多工作区并行时避免使用会按端口终止进程的一键命令，按[缓存与重启](.agents/references/缓存与重启.md)分别启动服务。
+
 ### 常用命令
 
 | 命令                 | 说明                                                                    |
@@ -88,8 +96,8 @@ data/
 | [API 接口](docs/设计/API接口.md)       | 已实现的接口文档             |
 | [Prompt 设计](docs/设计/Prompt设计.md) | 苏格拉底式教学 Prompt        |
 | [决策记录](docs/设计/决策记录.md)      | 关键技术决策及原因           |
-| [迭代计划](docs/开发/迭代计划.md)      | 41 个迭代、状态、进度        |
-| [开发日志](docs/开发/开发日志.md)      | 开发时间线记录               |
+| [迭代计划](docs/开发/迭代计划.md)      | 历史归档        |
+| [开发日志](docs/开发/开发日志.md)      | 历史归档               |
 | [E2E 测试](docs/测试/e2e/README.md)    | 测试用例矩阵                 |
 
 ## 技术栈

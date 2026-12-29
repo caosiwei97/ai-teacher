@@ -1,1 +1,1 @@
-本项目开发协议统一在 `AGENTS.md`。开始任何任务前必须先读取并遵循 `AGENTS.md`，按其 §3.1 索引表加载 `.agents/references/` 下的规则（文档同步规则、质量门控、实施纪律等）。发现文档与代码不一致时按 AGENTS.md §3.3 修正。
+先读根目录 `AGENTS.md`，按任务选择其中列出的详细规则。以 GitHub Issue 为需求依据，执行 `pnpm verify` 并完成独立审核后再提 PR。

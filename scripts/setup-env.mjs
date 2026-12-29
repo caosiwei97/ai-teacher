@@ -1,48 +1,35 @@
 #!/usr/bin/env node
-
-import { existsSync, symlinkSync, copyFileSync, readlinkSync, unlinkSync } from "fs";
-import { resolve, relative } from "path";
+import {
+  constants,
+  copyFileSync,
+  lstatSync,
+  readFileSync,
+  unlinkSync,
+} from "node:fs";
+import { resolve } from "node:path";
+import { parseEnv } from "node:util";
 
 const root = resolve(import.meta.dirname, "..");
 const envFile = resolve(root, ".env");
-const envExample = resolve(root, ".env.example");
-
-// 1. .env 不存在则从 .env.example 复制
-if (!existsSync(envFile)) {
-  if (!existsSync(envExample)) {
-    console.error("❌ .env.example 不存在，无法自动创建 .env");
-    process.exit(1);
-  }
-  copyFileSync(envExample, envFile);
-  console.log("✅ 已从 .env.example 创建 .env");
-  console.log("⚠️  请编辑 .env 填入 API Key 后再继续\n");
-} else {
-  console.log("✅ .env 已存在");
+if (!lstatSync(envFile, { throwIfNoEntry: false })) {
+  copyFileSync(resolve(root, ".env.example"), envFile, constants.COPYFILE_EXCL);
+  console.log("已创建根目录 .env，请填写 API Key。");
 }
 
-// 2. 为子项目创建 .env symlink
-const apps = ["apps/web", "apps/worker"];
+const env = parseEnv(readFileSync(envFile, "utf8"));
+if (
+  Object.hasOwn(env, "NEXT_PUBLIC_API_URL") &&
+  !Object.hasOwn(env, "VITE_API_URL")
+) {
+  console.warn(
+    "请将根目录 .env 中的 NEXT_PUBLIC_API_URL 改为 VITE_API_URL，然后重启 Web。",
+  );
+}
 
-for (const app of apps) {
-  const linkPath = resolve(root, app, ".env");
-  const target = relative(resolve(root, app), envFile);
-
-  try {
-    const current = readlinkSync(linkPath);
-    if (current === target) {
-      console.log(`✅ ${app}/.env -> ${target}`);
-      continue;
-    }
-    // 指向错误，重建
-    unlinkSync(linkPath);
-  } catch {
-    // 不存在或不是 symlink，继续创建
-  }
-
-  try {
-    symlinkSync(target, linkPath);
-    console.log(`✅ ${app}/.env -> ${target}`);
-  } catch (e) {
-    console.error(`❌ ${app}/.env 创建失败: ${e.message}`);
+for (const app of ["web", "server", "worker"]) {
+  const file = resolve(root, "apps", app, ".env");
+  if (lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink()) {
+    unlinkSync(file);
+    console.log(`已移除旧软链 apps/${app}/.env`);
   }
 }
