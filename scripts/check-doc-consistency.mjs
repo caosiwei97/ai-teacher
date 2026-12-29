@@ -11,12 +11,9 @@ import {
   readlinkSync,
   realpathSync,
 } from "node:fs";
-import { parseDocument } from "yaml";
-import { fromMarkdown } from "mdast-util-from-markdown";
-import { visit } from "unist-util-visit";
 import { join, resolve, dirname, sep } from "node:path";
 
-const ROOT = process.cwd();
+const ROOT = realpathSync(process.cwd());
 const read = (p) => readFileSync(join(ROOT, p), "utf8");
 
 const results = [];
@@ -159,6 +156,47 @@ function checkReferencesExist() {
   };
 }
 
+// 只检查 Skill 使用的顶层文本字段，兼容单行和缩进的多行说明。
+function hasSkillText(header, key) {
+  const lines = header.split(/\r?\n/);
+  const index = lines.findIndex((line) => line.startsWith(key + ":"));
+  if (index < 0) return false;
+  const value = lines[index].slice(key.length + 1).replace(/(?:^|\s)#.*$/, "").trim();
+  if (/^[>|][+-]?\d?$/.test(value)) {
+    for (const line of lines.slice(index + 1)) {
+      if (!line.trim()) continue;
+      return /^ +\S/.test(line);
+    }
+    return false;
+  }
+  if (/^["']/.test(value)) {
+    return value.endsWith(value[0]) && !!value.slice(1, -1).trim();
+  }
+  return !/^(?:null|~|\[\]|\{\})?$/i.test(value);
+}
+
+function* skillLinks(body) {
+  let fence;
+  for (const line of body.split(/\r?\n/)) {
+    const marker = line.match(/^ {0,3}(\x60{3,}|~{3,})(.*)$/);
+    if (fence) {
+      if (marker?.[1].startsWith(fence) && !marker[2].trim()) fence = undefined;
+      continue;
+    }
+    if (marker) {
+      fence = marker[1];
+      continue;
+    }
+    if (/^(?: {4}|\t)/.test(line)) continue;
+    const text = line.replace(/(\x60+).*?\1/g, "");
+    const definition = text.match(/^ {0,3}\[[^\]]+\]:\s*(?:<([^>]*)>|(\S+))/);
+    if (definition) yield definition[1] ?? definition[2];
+    for (const match of text.matchAll(/\]\(\s*(?:<([^>]*)>|((?:[^\s()]|\([^()]*\))*))/g)) {
+      yield match[1] ?? match[2];
+    }
+  }
+}
+
 function checkSkillFile(file, errors) {
   const source = read(file);
   const header = /^---[ \t]*\r?\n([\s\S]*?)^---[ \t]*\r?$/m.exec(source);
@@ -166,30 +204,29 @@ function checkSkillFile(file, errors) {
     errors.push(file + " 缺少 frontmatter（name、description）");
     return;
   }
-  const metadata = parseDocument(header[1]);
-  if (metadata.errors.length) errors.push(file + " frontmatter YAML 格式错误");
   for (const key of ["name", "description"]) {
-    const value = metadata.get(key);
-    if (typeof value !== "string" || !value.trim()) {
+    if (!hasSkillText(header[1], key)) {
       errors.push(file + " 缺少非空字段 " + key);
     }
   }
 
-  // 只读取 Markdown 语法树中的链接，跳过代码示例。
-  const body = fromMarkdown(source.slice(header[0].length));
-  visit(body, ["link", "image", "definition"], ({ url }) => {
+  for (const url of skillLinks(source.slice(header[0].length))) {
+    if (/^(?:[a-z][a-z\d+.-]*:|\/\/|#)/i.test(url)) continue;
     const path = url.split(/[?#]/, 1)[0];
-    if (!path || /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(path)) return;
+    if (!path) {
+      errors.push(file + " 链接路径为空");
+      continue;
+    }
     try {
       const target = realpathSync(
         resolve(dirname(file), decodeURIComponent(path)),
       );
-      if (target === ROOT || target.startsWith(ROOT + sep)) return;
+      if (target === ROOT || target.startsWith(ROOT + sep)) continue;
     } catch {
       // 路径不存在或 URL 编码无效时，报告原始链接。
     }
     errors.push(file + " 链接无效或超出仓库范围 " + url);
-  });
+  }
 }
 
 function checkSkills() {
@@ -221,9 +258,11 @@ function checkSkills() {
   ) {
     errors.push(alias + " 必须是指向 ../.agents/skills 的有效相对软链");
   }
-  for (const [file] of read("AGENTS.md").matchAll(
+  const refs = [...read("AGENTS.md").matchAll(
     /\.agents\/skills\/[^\s'"\x60<>]+?\/SKILL\.md/g,
-  )) {
+  )];
+  if (!refs.length) errors.push("AGENTS.md 缺少 Skill 入口");
+  for (const [file] of refs) {
     if (!lstatSync(file, { throwIfNoEntry: false })?.isFile()) {
       errors.push("AGENTS.md 引用缺失 " + file);
     }
