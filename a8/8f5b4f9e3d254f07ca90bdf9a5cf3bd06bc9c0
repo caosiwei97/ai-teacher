@@ -1,0 +1,31 @@
+.agents/references/缓存与重启.md
+  7aac6d80aa8760c7 5-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.9.9",
+  "base_commit_sha": "a88f5b4f9e3d254f07ca90bdf9a5cf3bd06bc9c0",
+  "prompts": {
+    "7aac6d80aa8760c7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bfd5-2890-7f20-824e-e9e65b67b0c0",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "caosiwei97 <46233693+caosiwei97@users.noreply.github.com>",
+      "messages": [],
+      "total_additions": 9,
+      "total_deletions": 1,
+      "accepted_lines": 9,
+      "overriden_lines": 0,
+      "messages_url": "https://gitai.cvte.com/cas/40b7930080fb5d9c5a751a221337964bb811378763ccb00b335a8c57c8445e04",
+      "token_usage": {
+        "input_tokens": 55783,
+        "output_tokens": 9703,
+        "cache_read_tokens": 1744572,
+        "cache_creation_tokens": null,
+        "total_cost": null
+      }
+    }
+  }
+}
