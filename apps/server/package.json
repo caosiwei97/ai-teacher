@@ -1,0 +1,33 @@
+{
+  "name": "@ai-teacher/server",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc --noEmit",
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ai-sdk/anthropic": "^3.0.76",
+    "@ai-sdk/deepseek": "^2.0.34",
+    "@ai-sdk/openai": "^3.0.0",
+    "@ai-teacher/db": "workspace:*",
+    "@ai-teacher/shared": "workspace:*",
+    "@hono/node-server": "^1.14.0",
+    "@hono/zod-validator": "^0.8.0",
+    "ai": "^6.0.0",
+    "bullmq": "^5.76.6",
+    "dotenv": "^16.4.0",
+    "hono": "^4.7.0",
+    "ioredis": "^5.10.1",
+    "ws": "^8.20.1",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/ws": "^8.18.1",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  }
+}

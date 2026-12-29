@@ -1,0 +1,10 @@
+node_modules/
+.next/
+dist/
+data/
+*.env
+!.env.example
+.turbo/
+coverage/
+pnpm-lock.yaml
+package-lock.json
