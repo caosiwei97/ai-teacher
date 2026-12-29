@@ -88,10 +88,13 @@ async function probe(
 ) {
   try {
     const url = new URL(value || fallback);
+    if (!protocols.includes(url.protocol) || !url.hostname) {
+      check(false, `${name} 地址无效`);
+      return;
+    }
     const complete =
       !!value &&
       configured &&
-      protocols.includes(url.protocol) &&
       (name !== "PostgreSQL" || url.pathname.length > 1);
     check(complete, `${name} 配置${complete ? "完整" : "缺失或无效"}`);
     const port = Number(

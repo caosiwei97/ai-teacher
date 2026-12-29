@@ -9,8 +9,8 @@ function port(key: string, value: string) {
 
 export function resolvePorts(external: Env, file: Env = {}) {
   if (
-    external.WEB_PORT &&
-    external.PORT &&
+    external.WEB_PORT !== undefined &&
+    external.PORT !== undefined &&
     external.WEB_PORT !== external.PORT
   ) {
     throw new Error("WEB_PORT 与 PORT 冲突，请统一使用 WEB_PORT");
@@ -18,7 +18,7 @@ export function resolvePorts(external: Env, file: Env = {}) {
   const ports = {
     WEB_PORT: port(
       "WEB_PORT",
-      external.WEB_PORT || external.PORT || file.WEB_PORT || "38421",
+      external.WEB_PORT ?? external.PORT ?? file.WEB_PORT ?? "38421",
     ),
     SERVER_PORT: port(
       "SERVER_PORT",

@@ -19,6 +19,9 @@ it.each([
   { SERVER_PORT: "65536" },
   { PORT: "1.2" },
   { WEB_PORT: "0" },
+  { WEB_PORT: "" },
+  { PORT: "" },
+  { WEB_PORT: "39421", PORT: "" },
   { SERVER_PORT: "abc" },
 ])("拒绝冲突或非法端口 %o", (env) => {
   expect(() => resolvePorts(env)).toThrow();
