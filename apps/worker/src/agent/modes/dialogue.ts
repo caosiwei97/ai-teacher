@@ -182,6 +182,7 @@ export function dialogue(input: TurnInput): ModePolicy {
       if (
         job.userContent.startsWith("[Continue]") &&
         currentNode &&
+        !turn.incompleteUi &&
         !toolResultsHaveInteractiveBlock(turn.toolResults)
       ) {
         const entry = {

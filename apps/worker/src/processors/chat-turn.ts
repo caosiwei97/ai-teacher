@@ -9,7 +9,7 @@ import Redis from "ioredis";
 import { prisma } from "@ai-teacher/db";
 import { createSSEEvent, SSEEventType } from "@ai-teacher/shared";
 import { runAgentLoop } from "../agent/run-agent-loop";
-import { finishTurnUi } from "../agent/turn-ui";
+import { finishTurnUi, createTurnUiPublisher } from "../agent/turn-ui";
 import {
   createTurnTrace,
   type TurnTraceContext,
@@ -77,6 +77,9 @@ export function createChatTurnWorker(
         prisma,
       });
 
+      const send = (type: SSEEventType, data: unknown) =>
+        publisher.publish(channel, createSSEEvent(type, { data }));
+      const ui = createTurnUiPublisher(send);
       let terminalAttempted = false;
       try {
         await controlSubscriber.subscribe(controlChannel);
@@ -119,8 +122,6 @@ export function createChatTurnWorker(
           obsCtx,
           abortSignal: abortController.signal,
         };
-        const send = (type: SSEEventType, data: unknown) =>
-          publisher.publish(channel, createSSEEvent(type, { data }));
         const policy = resolveModePolicy(activeMode, {
           job: job.data,
           sessionId,
@@ -149,6 +150,7 @@ export function createChatTurnWorker(
           });
           const section = collectPromptSection(defs);
           return runAgentLoop({
+            sendUi: ui.send,
             identity,
             fallback,
             system:
@@ -174,7 +176,7 @@ export function createChatTurnWorker(
           throw new Error("模型响应超时，请稍后重试。");
         if (!shortcut && stopReason !== "aborted")
           await policy.postProcessTurn(loopResult);
-        await finishTurnUi(loopResult, currentNode?.id, send);
+        await finishTurnUi(loopResult, currentNode?.id, ui.send);
         await MessageService.persistTurn(
           sessionId,
           assistantText,
@@ -203,6 +205,7 @@ export function createChatTurnWorker(
       } catch (error) {
         // 发布响应丢失时无法确定 Done 是否已送达，不能再发布相反的终态。
         if (terminalAttempted) throw error;
+        await ui.clear().catch((err) => console.error("清理临时卡片失败", err));
         console.error(
           `[chat-turn] error in job ${job.id} for session ${sessionId}:`,
           error,

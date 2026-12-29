@@ -186,7 +186,7 @@ it("先流出正文再流出卡片，最后一步仍优先判定终止工具", a
         delta: JSON.stringify({ blocks: [block] }),
       },
       { type: "tool-input-end", id: "r" },
-      { type: "tool-call", toolName: "renderUI" },
+      { type: "tool-call", toolName: "renderUI", toolCallId: "r" },
       {
         type: "tool-result",
         toolName: "renderUI",
@@ -249,7 +249,7 @@ it("并行复盘时评分卡及后文等待数据库结果确认", async () => {
   const { opts, events } = setup();
   stream.mockReturnValue(
     result(
-      { type: "tool-call", toolName: "renderUI" },
+      { type: "tool-call", toolName: "renderUI", toolCallId: "r" },
       {
         type: "tool-result",
         toolName: "renderUI",
@@ -263,4 +263,117 @@ it("并行复盘时评分卡及后文等待数据库结果确认", async () => {
   expect(events.filter((e) => e.type === "ui-block-delta")).toHaveLength(0);
   expect(turn.toolResults).toHaveLength(1);
   expect(turn.assistantText).toBe("正文");
+});
+
+for (const mode of ["stream", "generate"]) {
+  it.each(["error", "absent", "mismatch", "complete"])(
+    "%s 仅按本步完成的终止工具结果结束（" + mode + "）",
+    async (state) => {
+      const { opts } = setup();
+      const call = {
+        type: "tool-call",
+        toolName: "askQuestion",
+        toolCallId: "a",
+      };
+      const output = {
+        ...call,
+        type: "tool-result",
+        toolCallId: state === "mismatch" ? "b" : "a",
+        output: { success: true },
+      };
+      const results = state === "error" || state === "absent" ? [] : [output];
+      if (mode === "stream")
+        stream.mockReturnValue(
+          result(
+            call,
+            ...results,
+            ...(state === "error" ? [{ ...call, type: "tool-error" }] : []),
+          ),
+        );
+      else {
+        stream.mockReturnValue(result(failure));
+        generate.mockResolvedValue({
+          ...generated,
+          toolCalls: [call],
+          toolResults: results,
+        });
+      }
+      expect((await runAgentLoop({ ...opts, maxSteps: 1 })).stopReason).toBe(
+        state === "complete" ? "stop-tool" : "max-steps",
+      );
+    },
+  );
+}
+
+it.each(["abort", "error", "empty", "circuit"])(
+  "卡片流异常 %s 只清理一次且保留正文",
+  async (state) => {
+    const { createTurnUiPublisher, finishTurnUi } = await import("./turn-ui");
+    const { opts, events } = setup();
+    const controller = new AbortController();
+    const ui = createTurnUiPublisher(async (type, data) =>
+      events.push({ type, data: data as Record<string, unknown> }),
+    );
+    stream.mockImplementation(({ tools }) => ({
+      response: { messages: [] },
+      fullStream: (async function* () {
+        yield text;
+        yield { type: "tool-input-start", toolName: "renderUI", id: "r" };
+        yield {
+          type: "tool-input-delta",
+          id: "r",
+          delta: JSON.stringify({
+            blocks: [{ type: "heading", text: "临时" }],
+          }),
+        };
+        const call = {
+          type: "tool-call",
+          toolCallId: "r",
+          toolName: "renderUI",
+        };
+        yield call;
+        if (state === "abort") controller.abort();
+        if (state === "circuit")
+          for (let n = 0; n < 5; n++) await tools.write.execute({}, {});
+        yield state === "empty"
+          ? { ...call, type: "tool-result", output: { uiBlocks: [] } }
+          : { ...call, type: "tool-error" };
+      })(),
+    }));
+    const turn = await runAgentLoop({
+      ...opts,
+      maxSteps: 1,
+      abortSignal: controller.signal,
+      sendUi: ui.send,
+    });
+    expect(turn.assistantText).toBe("正文");
+    expect(turn.incompleteUi).toBe(true);
+    expect(turn.stopReason).toBe(
+      state === "abort"
+        ? "aborted"
+        : state === "circuit"
+          ? "circuit-broken"
+          : "max-steps",
+    );
+    if (state !== "circuit") await finishTurnUi(turn, undefined, ui.send);
+    await ui.clear();
+    await ui.clear();
+    expect(events.filter((e) => e.type === "ui-blocks")).toEqual([
+      { type: "ui-blocks", data: { uiBlocks: [] } },
+    ]);
+  },
+);
+
+it("未完成的终止工具允许下一步继续回答，临时结果不算完成", async () => {
+  const { opts } = setup();
+  const call = { type: "tool-call", toolCallId: "a", toolName: "askQuestion" };
+  stream
+    .mockReturnValueOnce(result(call, { ...call, type: "tool-result", preliminary: true, output: {} }))
+    .mockReturnValueOnce(result(text));
+  expect(await runAgentLoop({ ...opts, maxSteps: 2 })).toMatchObject({
+    assistantText: "正文",
+    steps: 2,
+    toolResults: [],
+    stopReason: "no-tool-call",
+  });
 });

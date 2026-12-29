@@ -155,3 +155,19 @@ it("每个任务独立创建委派工具，续课不暴露委派", () => {
   expect(get("提问")).not.toBe(get("另一个问题"));
   expect(get("[Continue]")).toBeUndefined();
 });
+
+it("自动续课只在正常缺卡时补卡，失败的卡片不替换为兜底练习", async () => {
+  const input = request("[Continue]");
+  input.currentNode = {
+    id: "n", title: "主题", description: "说明", index: 0, status: "in_progress",
+    masteryScore: 0, memoryStrength: 0, lastReviewedAt: null, nextReviewAt: null, reviewInterval: 0,
+  };
+  const policy = resolveModePolicy("learning", input);
+  const failed = { ...result(), incompleteUi: true };
+  await policy.postProcessTurn(failed);
+  expect(failed.toolResults).toHaveLength(0);
+  expect(input.send).not.toHaveBeenCalled();
+  const normal = result();
+  await policy.postProcessTurn(normal);
+  expect(normal.toolResults).toMatchObject([{ toolName: "renderUI", result: { fallback: true } }]);
+});

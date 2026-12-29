@@ -91,6 +91,16 @@ async function loadInterviewScope(sessionId: string): Promise<string[]> {
 const DELEGATE_ERROR_MSG =
   "面试服务未就绪（InterviewResult model 未生成），请运行 pnpm db:generate";
 
+function completedResult(interview: InterviewResult): FinalizeResult {
+  return {
+    totalScore: interview.totalScore,
+    weakPoints: (interview.weakPoints as string[] | null) ?? [],
+    improvement: interview.improvement ?? "",
+    questionCount:
+      (interview.questionLog as QuestionLogEntry[] | null)?.length ?? 0,
+  };
+}
+
 export const InterviewService = {
   /** 取/建 in_progress 面试记录（设定阶段，幂等）。chat-turn 每轮调用注入 prompt。
    *  主题课程化 Phase 1：创建时快照面试范围 scopeNodeIds（已掌握节点），演进而非新增平行表 */
@@ -228,14 +238,7 @@ export const InterviewService = {
           where: { sessionId, status: "in_progress" },
           orderBy: { createdAt: "desc" },
         });
-    if (interview?.status === "completed")
-      return {
-        totalScore: interview.totalScore,
-        weakPoints: (interview.weakPoints as string[] | null) ?? [],
-        improvement: interview.improvement ?? "",
-        questionCount:
-          (interview.questionLog as QuestionLogEntry[] | null)?.length ?? 0,
-      };
+    if (interview?.status === "completed") return completedResult(interview);
     if (!interview)
       throw new Error(`No in-progress interview for session ${sessionId}`);
 
@@ -243,17 +246,33 @@ export const InterviewService = {
     const scoredLog = log.filter((q) => !q.exploratory);
     const totalScore = computeTotalScore(scoredLog.map((q) => q.score));
 
-    await prisma.interviewResult.update({
-      where: { id: interview.id, status: "in_progress" },
-      data: {
-        totalScore,
-        weakPoints: clone(input.weakPoints),
-        improvement: input.improvement,
-        status: "completed",
-        endedAt: new Date(),
-      },
-    });
-
+    try {
+      await prisma.interviewResult.update({
+        where: { id: interview.id, status: "in_progress" },
+        data: {
+          totalScore,
+          weakPoints: clone(input.weakPoints),
+          improvement: input.improvement,
+          status: "completed",
+          endedAt: new Date(),
+        },
+      });
+    } catch (error) {
+      if (
+        !(
+          error &&
+          typeof error === "object" &&
+          "code" in error &&
+          error.code === "P2025"
+        )
+      )
+        throw error;
+      const completed = await prisma.interviewResult.findFirst({
+        where: { id: interview.id, sessionId, status: "completed" },
+      });
+      if (!completed) throw error;
+      return completedResult(completed);
+    }
     return {
       totalScore,
       weakPoints: input.weakPoints,

@@ -43,6 +43,7 @@ export interface AgentLoopOptions {
   timeoutMs?: number;
   abortSignal?: AbortSignal;
   fallback?: ModelIdentity;
+  sendUi?: (type: SSEEventType, data: unknown) => Promise<number>;
   stopTools?: readonly string[];
   obsCtx?: TurnTraceContext;
   toolCtx?: ToolExecutionContext;
@@ -51,6 +52,7 @@ export interface AgentLoopOptions {
 export interface AgentLoopResult {
   assistantText: string;
   toolResults: TurnEntry[];
+  incompleteUi?: boolean;
   streamedBlockCount?: number;
   steps: number;
   stopReason:
@@ -124,6 +126,7 @@ export async function runAgentLoop(
   };
   const send = (type: SSEEventType, data: unknown) =>
     publisher.publish(channel, createSSEEvent(type, { data }));
+  const sendUi = opts.sendUi ?? send;
   let streaming = false,
     blockIndex = 0,
     streamOffset = 0;
@@ -133,10 +136,10 @@ export async function runAgentLoop(
     if (block.type === "interviewScore") deferBlocks = true;
     if (deferBlocks) return;
     if (!streaming) {
-      await send(SSEEventType.UiStreamStart, {});
+      await sendUi(SSEEventType.UiStreamStart, {});
       streaming = true;
     }
-    await send(SSEEventType.UiBlockDelta, {
+    await sendUi(SSEEventType.UiBlockDelta, {
       block: bindNode(block, opts.currentNodeId),
       index: blockIndex++,
     });
@@ -163,7 +166,13 @@ export async function runAgentLoop(
           description: t.description,
         })),
     });
-    const calls = new Set<string>();
+    const calls = new Map<string, string>();
+    const completed = new Set<string>();
+    const pendingUi = new Set<string>();
+    function noteCall(name: string, id: string) {
+      calls.set(id, name);
+      if (name === "renderUI") pendingUi.add(id);
+    }
     const corrections: ModelMessage[] = [];
     let committed = false;
     let publishFailure: Error | undefined;
@@ -177,6 +186,17 @@ export async function runAgentLoop(
     const parsed = new Map<string, number>();
     const renderOffsets = new Map<string, number>();
     async function record(toolName: string, output: unknown, id: string) {
+      if (calls.get(id) === toolName) completed.add(toolName);
+      if (toolName === "renderUI") {
+        const result = output as { success?: boolean; uiBlocks?: UIBlock[] };
+        if (
+          result?.success !== false &&
+          Array.isArray(result?.uiBlocks) &&
+          result.uiBlocks.length
+        )
+          pendingUi.delete(id);
+        else turn.incompleteUi = true;
+      }
       turn.toolResults.push({
         toolName,
         result: output,
@@ -265,7 +285,7 @@ export async function runAgentLoop(
           signal.throwIfAborted();
           if (gen.text) await emitText(gen.text);
           for (const tc of gen.toolCalls) {
-            calls.add(tc.toolName);
+            noteCall(tc.toolName, tc.toolCallId);
             await send(SSEEventType.ToolCall, {
               toolName: tc.toolName,
               input: tc.input,
@@ -334,6 +354,7 @@ export async function runAgentLoop(
                     break;
                   case "tool-input-start":
                     if (event.toolName === "renderUI") {
+                      pendingUi.add(event.id);
                       renderOffsets.set(event.id, turn.assistantText.length);
                       await streamTextBlock();
                       parsers.set(
@@ -370,13 +391,17 @@ export async function runAgentLoop(
                         turn.assistantText.length,
                       );
                     }
-                    calls.add(event.toolName);
+                    noteCall(event.toolName, event.toolCallId);
                     await send(SSEEventType.ToolCall, {
                       toolName: event.toolName,
                       input: event.input,
                     });
                     break;
+                  case "tool-error":
+                    if (event.toolName === "renderUI") turn.incompleteUi = true;
+                    break;
                   case "tool-result":
+                    if (event.preliminary) break;
                     await record(
                       event.toolName,
                       event.output,
@@ -438,11 +463,12 @@ export async function runAgentLoop(
         });
       }
     }
+    if (pendingUi.size) turn.incompleteUi = true;
     const reason =
       interrupted() ??
       (!calls.size
         ? "no-tool-call"
-        : stopTools.some((name) => calls.has(name))
+        : stopTools.some((name) => completed.has(name))
           ? "stop-tool"
           : step + 1 >= maxSteps
             ? "max-steps"

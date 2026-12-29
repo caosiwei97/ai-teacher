@@ -256,6 +256,35 @@ describe("InterviewService", () => {
   });
 
   describe("finalize", () => {
+    it("并发结束只写一次，冲突方回读同一场的真实结果", async () => {
+      const pending = { id: "i", sessionId: "s", status: "in_progress", questionLog: [{ score: 87 }] };
+      let completed: object | undefined;
+      let writes = 0;
+      mockFindFirst.mockImplementation(async () => completed ?? pending);
+      mockUpdate.mockImplementation(async ({ data }) => {
+        if (completed) throw Object.assign(new Error("冲突"), { code: "P2025" });
+        writes++;
+        completed = { ...pending, ...data };
+        return completed;
+      });
+      const results = await Promise.all(["甲", "乙"].map(improvement =>
+        InterviewService.finalize("s", { improvement, weakPoints: [improvement] }, "i"),
+      ));
+      expect(writes).toBe(1);
+      expect(mockUpdate).toHaveBeenCalledTimes(2);
+      expect(mockFindFirst).toHaveBeenLastCalledWith({ where: { id: "i", sessionId: "s", status: "completed" } });
+      expect(results[1]).toEqual(results[0]);
+      expect(results[0]).toMatchObject({ totalScore: 87, improvement: "甲", weakPoints: ["甲"], questionCount: 1 });
+    });
+
+    it.each(["P2025", "P2003"])("找不到完成记录或其他错误时保留原始异常 %s", async code => {
+      const error = Object.assign(new Error("写入失败"), { code });
+      mockFindFirst.mockResolvedValueOnce({ id: "i", status: "in_progress" }).mockResolvedValue(null);
+      mockUpdate.mockRejectedValue(error);
+      await expect(InterviewService.finalize("s", { improvement: "建议", weakPoints: [] }, "i")).rejects.toBe(error);
+      expect(mockFindFirst).toHaveBeenCalledTimes(code === "P2025" ? 2 : 1);
+    });
+
     it("computeTotalScore + 置 completed + 返回总评", async () => {
       mockFindFirst.mockResolvedValue({
         id: "ir1", sessionId: "s1", status: "in_progress", difficulty: "medium", streak: 0,

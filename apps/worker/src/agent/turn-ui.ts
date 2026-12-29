@@ -29,7 +29,9 @@ export function composeTurnUiBlocks(
       (a, b) => (a.textOffset ?? text.length) - (b.textOffset ?? text.length),
     );
   for (const entry of ordered) {
-    const cards = (entry.result as { uiBlocks?: UIBlock[] })?.uiBlocks;
+    const result = entry.result as { success?: boolean; uiBlocks?: UIBlock[] };
+    if (result?.success === false) continue;
+    const cards = result?.uiBlocks;
     if (!Array.isArray(cards) || !cards.length) continue;
     appendText(entry.textOffset ?? text.length);
     blocks.push(...cards.map((block) => bindNode(block, nodeId)));
@@ -48,18 +50,43 @@ export async function finishTurnUi(
   send: (type: SSEEventType, data: unknown) => Promise<number>,
 ) {
   const first = turn.toolResults.find((t) => t.toolName === "renderUI");
-  if (!first) return;
+  const emitted = turn.streamedBlockCount ?? 0;
   const uiBlocks = composeTurnUiBlocks(
     turn.assistantText,
     turn.toolResults,
     nodeId,
   );
-  if (!uiBlocks.length) return;
+  if (!first || !uiBlocks.length) {
+    if (emitted) await send(SSEEventType.UiBlocks, { uiBlocks: [] });
+    for (const entry of turn.toolResults) {
+      if (entry.toolName === "renderUI")
+        entry.result = { ...(entry.result as object), uiBlocks: [] };
+    }
+    return;
+  }
   first.result = { ...(first.result as object), uiBlocks };
   // 补卡也走相同的增量协议，最后一次性替换整组内容。
-  const emitted = turn.streamedBlockCount ?? 0;
   if (!emitted) await send(SSEEventType.UiStreamStart, {});
   for (let index = emitted; index < uiBlocks.length; index++)
     await send(SSEEventType.UiBlockDelta, { block: uiBlocks[index], index });
   await send(SSEEventType.UiBlocks, { uiBlocks });
+}
+
+// 流读取或后处理抛错时仍要清掉已展示的临时块。终态一旦尝试发布就不能重发。
+export function createTurnUiPublisher(
+  publish: (type: SSEEventType, data: unknown) => Promise<number>,
+) {
+  let open = false;
+  async function send(type: SSEEventType, data: unknown) {
+    if (type === SSEEventType.UiBlocks) open = false;
+    const count = await publish(type, data);
+    if (type === SSEEventType.UiStreamStart) open = true;
+    return count;
+  }
+  return {
+    send,
+    async clear() {
+      if (open) await send(SSEEventType.UiBlocks, { uiBlocks: [] });
+    },
+  };
 }
