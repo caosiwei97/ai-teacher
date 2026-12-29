@@ -1,0 +1,807 @@
+packages/shared/src/services/document-parser.test.ts
+  f0f445473824f98f 1-46
+apps/worker/src/agent/tools/generate-assessment.ts
+  f0f445473824f98f 1-31
+apps/server/src/routes/sources.ts
+  f0f445473824f98f 1-141
+e2e/settings.spec.ts
+  f0f445473824f98f 1-59
+apps/web/src/components/ui-blocks/explore/choice.tsx
+  f0f445473824f98f 1-46
+apps/worker/src/agent/loop-detector.test.ts
+  f0f445473824f98f 1-54
+package.json
+  f0f445473824f98f 1-77
+apps/worker/src/agent/tools/execute-code.ts
+  f0f445473824f98f 1-90
+e2e/sandbox-ide.spec.ts
+  f0f445473824f98f 1-99
+apps/worker/src/agent/tools/finalize-interview.ts
+  f0f445473824f98f 1-25
+apps/worker/src/agent/context-breakdown.test.ts
+  f0f445473824f98f 1-114
+docs/设计/diagrams/README.md
+  f0f445473824f98f 1-15
+packages/shared/src/services/profile-service.ts
+  f0f445473824f98f 1-61
+docs/开发/迭代详情/0.4.0/038-沙箱多文件工程结构.md
+  f0f445473824f98f 1-60
+apps/server/src/routes/diagnostic.ts
+  f0f445473824f98f 1-164
+docs/设计/diagrams/layout-comparison.excalidraw
+  f0f445473824f98f 1-72
+e2e/llm-config.spec.ts
+  f0f445473824f98f 1-159
+packages/shared/src/services/document-parser.ts
+  f0f445473824f98f 1-68
+packages/shared/src/services/text-chunk.test.ts
+  f0f445473824f98f 1-59
+apps/web/src/components/layout/right-sidebar.tsx
+  f0f445473824f98f 1-530
+docs/superpowers/specs/2026-07-03-主题课程化学习体验审计.md
+  f0f445473824f98f 1-390
+packages/shared/src/services/review-service.test.ts
+  f0f445473824f98f 1-559
+e2e/review.spec.ts
+  f0f445473824f98f 1-463
+e2e/diagnostic.spec.ts
+  f0f445473824f98f 1-106
+packages/shared/src/services/video-understanding.ts
+  f0f445473824f98f 1-142
+packages/shared/src/services/embedding.ts
+  f0f445473824f98f 1-51
+apps/web/src/components/editor/code-editor.tsx
+  f0f445473824f98f 1-136
+.agents/references/实施纪律.md
+  f0f445473824f98f 1-87
+docs/开发/迭代详情/1.1.0/046-PrismaSchema索引策略与类型优化.md
+  f0f445473824f98f 1-194
+docs/开发/迭代详情/1.0.0/041-Agent引擎重构删壳归位.md
+  f0f445473824f98f 1-140
+packages/db/prisma/migrations/20260509094248_add_session_summary/migration.sql
+  f0f445473824f98f 1-2
+apps/web/src/pages/observability/session-detail.tsx
+  f0f445473824f98f 1-239
+apps/web/src/components/chat/token-meter.tsx
+  f0f445473824f98f 1-126
+.agents/references/缓存与重启.md
+  f0f445473824f98f 1-56
+docs/开发/迭代详情/0.3.0/029-掌握报告与自动过渡.md
+  f0f445473824f98f 1-87
+docs/开发/迭代详情/2.0.0/051-复习模式.md
+  f0f445473824f98f 1-199
+packages/shared/src/schemas/summary.ts
+  f0f445473824f98f 1-20
+packages/shared/src/index.ts
+  f0f445473824f98f 1-12
+packages/shared/src/services/interview-scoring.test.ts
+  f0f445473824f98f 1-85
+packages/shared/src/services/text-chunk.ts
+  f0f445473824f98f 1-57
+docker-compose.yml
+  f0f445473824f98f 1-65
+docs/设计/决策记录.md
+  f0f445473824f98f 1-1005
+packages/db/package.json
+  f0f445473824f98f 1-27
+apps/server/src/routes/diagnostic.test.ts
+  f0f445473824f98f 1-139
+e2e/interactive-lesson.spec.ts
+  f0f445473824f98f 1-104
+packages/shared/src/services/crypto.ts
+  f0f445473824f98f 1-66
+apps/web/src/main.tsx
+  f0f445473824f98f 1-17
+packages/shared/src/services/spaced-repetition.ts
+  f0f445473824f98f 1-124
+playwright.config.ts
+  f0f445473824f98f 1-80
+packages/db/prisma/migrations/20260703150000_add_course_lesson_artifact/migration.sql
+  f0f445473824f98f 1-71
+apps/web/src/pages/learn.tsx
+  f0f445473824f98f 1-1707
+apps/worker/src/agent/subagents/research.ts
+  f0f445473824f98f 1-23
+apps/worker/src/agent/services/message-service.ts
+  f0f445473824f98f 1-42
+apps/worker/src/agent/subagents/assessment.ts
+  f0f445473824f98f 1-24
+docs/开发/迭代详情/2.0.0/050-互动产物与学习模式改造.md
+  f0f445473824f98f 1-125
+scripts/eslint-rules/no-default-export.mjs
+  f0f445473824f98f 1-24
+apps/web/src/lib/llm-presets.ts
+  f0f445473824f98f 1-81
+docs/开发/迭代详情/0.1.0/009-资料上传RAG.md
+  f0f445473824f98f 1-252
+apps/web/src/contexts/sandbox-context.tsx
+  f0f445473824f98f 1-252
+docs/开发/迭代详情/0.1.0/003-苏格拉底Agent核心.md
+  f0f445473824f98f 1-26
+packages/db/prisma/migrations/20260509090912_add_checkpoint_model/migration.sql
+  f0f445473824f98f 1-16
+packages/shared/src/services/video-understanding.test.ts
+  f0f445473824f98f 1-134
+docs/测试/e2e/README.md
+  f0f445473824f98f 1-240
+apps/web/src/components/ui/badge.tsx
+  f0f445473824f98f 1-52
+apps/web/src/components/chat/chat-area.tsx
+  f0f445473824f98f 1-497
+e2e/session-management.spec.ts
+  f0f445473824f98f 1-146
+packages/db/prisma/migrations/20260626123732_rag_vector_storage/migration.sql
+  f0f445473824f98f 1-30
+apps/web/src/hooks/use-sandbox-api.ts
+  f0f445473824f98f 1-52
+apps/worker/src/agent/context.ts
+  f0f445473824f98f 1-74
+docs/开发/迭代详情/0.4.0/032-UI重设计v2.md
+  f0f445473824f98f 1-211
+docs/开发/迭代详情/1.0.0/040-去NextJS迁移Vite.md
+  f0f445473824f98f 1-56
+packages/shared/src/services/observability.test.ts
+  f0f445473824f98f 1-371
+apps/web/src/components/chat/code-block.tsx
+  f0f445473824f98f 1-62
+.husky/commit-msg
+  f0f445473824f98f 1-4
+apps/server/src/middleware/error-handler.ts
+  f0f445473824f98f 1-15
+docs/开发/迭代详情/0.2.0/011-Agent引擎重构Phase1.md
+  f0f445473824f98f 1-23
+apps/web/src/router.tsx
+  f0f445473824f98f 1-33
+apps/worker/src/agent/attempt-scope.test.ts
+  f0f445473824f98f 1-61
+apps/worker/src/agent/tools/record-review-result.test.ts
+  f0f445473824f98f 1-85
+apps/worker/src/agent/tools/score-answer.ts
+  f0f445473824f98f 1-51
+docs/superpowers/specs/2026-07-03-首页重设计-design.md
+  f0f445473824f98f 1-464
+docs/superpowers/specs/2026-06-30-agent-loop体验与健壮性-design.md
+  f0f445473824f98f 1-412
+docs/设计/技术架构.md
+  f0f445473824f98f 1-1046
+apps/worker/src/agent/agent-message.ts
+  f0f445473824f98f 1-72
+apps/worker/src/lib/learner-profile.ts
+  f0f445473824f98f 1-39
+packages/shared/src/services/interview-scoring.ts
+  f0f445473824f98f 1-60
+e2e/suggested-topics.spec.ts
+  f0f445473824f98f 1-25
+docs/superpowers/specs/2026-07-02-可观测性后台-design.md
+  f0f445473824f98f 1-591
+.github/workflows/ci.yml
+  f0f445473824f98f 1-32
+apps/web/src/pages/settings.tsx
+  f0f445473824f98f 1-287
+docs/开发/迭代详情/0.1.0/002-数据模型.md
+  f0f445473824f98f 1-19
+packages/shared/src/services/retrieval.ts
+  f0f445473824f98f 1-44
+apps/server/src/routes/observability.ts
+  f0f445473824f98f 1-290
+e2e/mastery.spec.ts
+  f0f445473824f98f 1-59
+pnpm-workspace.yaml
+  f0f445473824f98f 1-3
+apps/web/src/components/chat/startup-card.tsx
+  f0f445473824f98f 1-97
+.prettierrc
+  f0f445473824f98f 1-7
+docs/开发/迭代详情/0.1.0/007-掌握度评分.md
+  f0f445473824f98f 1-21
+packages/db/prisma/migrations/20260629040841_add_review_mode/migration.sql
+  f0f445473824f98f 1-14
+e2e/global-setup.ts
+  f0f445473824f98f 1-98
+apps/worker/tsconfig.json
+  f0f445473824f98f 1-13
+apps/web/src/components/ui-blocks/registry.tsx
+  f0f445473824f98f 1-35
+docs/开发/迭代详情/0.4.0/039-组件流式生成.md
+  f0f445473824f98f 1-189
+docs/开发/迭代详情/1.1.0/048-依赖方向治理.md
+  f0f445473824f98f 1-74
+apps/worker/src/agent/context-manager.test.ts
+  f0f445473824f98f 1-146
+docs/开发/迭代详情/0.2.0/013-学习者画像.md
+  f0f445473824f98f 1-21
+docs/开发/迭代详情/2.0.0/052-面试模式文本版.md
+  f0f445473824f98f 1-154
+apps/worker/src/agent/compaction.ts
+  f0f445473824f98f 1-135
+apps/worker/src/agent/context-manager.ts
+  f0f445473824f98f 1-221
+apps/worker/src/agent/tools/generate-roadmap.ts
+  f0f445473824f98f 1-204
+packages/shared/src/schemas/session.ts
+  f0f445473824f98f 1-14
+apps/worker/src/streaming/block-parser.test.ts
+  f0f445473824f98f 1-102
+apps/web/src/components/ui-blocks/flashcard-block.tsx
+  f0f445473824f98f 1-205
+apps/server/src/routes/sessions.ts
+  f0f445473824f98f 1-151
+packages/shared/package.json
+  f0f445473824f98f 1-29
+packages/shared/src/schemas/diagnostic.ts
+  f0f445473824f98f 1-73
+apps/web/src/components/settings/provider-card.tsx
+  f0f445473824f98f 1-31
+apps/worker/src/agent/loop-detector.ts
+  f0f445473824f98f 1-68
+apps/web/src/components/ui-blocks/comparison-card.tsx
+  f0f445473824f98f 1-57
+apps/web/src/components/chat/loop-trace-panel.tsx
+  f0f445473824f98f 1-140
+apps/web/src/components/ui-blocks/text-block.tsx
+  f0f445473824f98f 1-153
+apps/web/src/components/chat/source-upload-panel.tsx
+  f0f445473824f98f 1-189
+.agents/references/开发日志规范.md
+  f0f445473824f98f 1-27
+apps/web/src/components/ui/card.tsx
+  f0f445473824f98f 1-103
+docs/开发/迭代详情/0.2.0/019-上下文管理升级.md
+  f0f445473824f98f 1-210
+docs/开发/迭代详情/0.3.0/026-Prompt工程全面优化.md
+  f0f445473824f98f 1-82
+apps/web/src/hooks/use-code-exec.ts
+  f0f445473824f98f 1-68
+apps/worker/src/agent/tools/record-misconception.ts
+  f0f445473824f98f 1-103
+apps/worker/src/agent/attempt-scope.ts
+  f0f445473824f98f 1-54
+e2e/sources.spec.ts
+  f0f445473824f98f 1-39
+CLAUDE.md
+  f0f445473824f98f 1-9
+apps/server/src/routes/interview.ts
+  f0f445473824f98f 1-13
+apps/web/src/components/ui-blocks/interview-score-block.tsx
+  f0f445473824f98f 1-76
+docs/superpowers/plans/2026-07-02-可观测性后台.md
+  f0f445473824f98f 1-4077
+apps/worker/src/agent/fallback-interactive.test.ts
+  f0f445473824f98f 1-58
+docs/测试/发版测试清单.md
+  f0f445473824f98f 1-68
+apps/worker/src/agent/run-agent-loop.ts
+  f0f445473824f98f 1-710
+apps/worker/src/processors/chat-turn.ts
+  f0f445473824f98f 1-1025
+apps/web/package.json
+  f0f445473824f98f 1-50
+packages/db/prisma/cleanup-empty-sessions.ts
+  f0f445473824f98f 1-65
+packages/db/prisma/migrations/20260626170000_add_video_source/migration.sql
+  f0f445473824f98f 1-8
+.agents/references/大改动讨论.md
+  f0f445473824f98f 1-45
+apps/web/src/components/ui-blocks/explore/matching.tsx
+  f0f445473824f98f 1-82
+e2e/session-detail.spec.ts
+  f0f445473824f98f 1-50
+packages/shared/src/services/storage.ts
+  f0f445473824f98f 1-106
+apps/server/src/services/course.ts
+  f0f445473824f98f 1-263
+apps/web/src/components/theme-toggle.tsx
+  f0f445473824f98f 1-55
+apps/web/src/app/globals.css
+  f0f445473824f98f 1-409
+apps/web/src/components/ui/separator.tsx
+  f0f445473824f98f 1-23
+docs/superpowers/specs/2026-07-03-学习闭环浏览器验收遗留问题.md
+  f0f445473824f98f 1-243
+docs/开发/迭代计划.md
+  f0f445473824f98f 1-251
+docs/开发/迭代详情/0.4.0/037-代码编辑器优化与沙箱增强.md
+  f0f445473824f98f 1-35
+packages/db/prisma/migrations/20260626090416_add_query_indexes/migration.sql
+  f0f445473824f98f 1-17
+packages/shared/src/schemas/message.ts
+  f0f445473824f98f 1-46
+apps/web/src/components/ui-blocks/block-skeleton.tsx
+  f0f445473824f98f 1-12
+.gitignore
+  f0f445473824f98f 1-20
+apps/web/src/lib/utils.ts
+  f0f445473824f98f 1-6
+apps/server/src/routes/quick-question.ts
+  f0f445473824f98f 1-84
+docs/开发/迭代详情/0.1.0/008-评估卡片.md
+  f0f445473824f98f 1-21
+apps/worker/src/agent/prompts/review.test.ts
+  f0f445473824f98f 1-54
+packages/shared/src/schemas/sse-event.ts
+  f0f445473824f98f 1-56
+packages/shared/src/services/llm-pricing.test.ts
+  f0f445473824f98f 1-153
+apps/worker/src/agent/prompts/tutor.test.ts
+  f0f445473824f98f 1-68
+apps/web/src/layouts/app-layout.tsx
+  f0f445473824f98f 1-35
+docs/开发/迭代详情/1.1.0/045-Agent核心逻辑单元测试.md
+  f0f445473824f98f 1-103
+docs/开发/迭代详情/0.4.0/034-诊断摸底增强.md
+  f0f445473824f98f 1-134
+apps/worker/src/agent/prompts/review.ts
+  f0f445473824f98f 1-88
+apps/server/package.json
+  f0f445473824f98f 1-33
+docs/开发/迭代详情/0.2.0/018-Agent引擎重构Phase3.md
+  f0f445473824f98f 1-248
+apps/web/src/components/ui-blocks/assessment-block.tsx
+  f0f445473824f98f 1-18
+docs/开发/迭代详情/0.2.0/023-技术栈全面升级.md
+  f0f445473824f98f 1-227
+AGENTS.md
+  f0f445473824f98f 1-161
+apps/server/src/middleware/auth.ts
+  f0f445473824f98f 1-7
+apps/web/src/lib/usage-metrics.test.ts
+  f0f445473824f98f 1-63
+packages/shared/src/services/llm-backfill.test.ts
+  f0f445473824f98f 1-92
+apps/web/src/components/settings/model-selector.tsx
+  f0f445473824f98f 1-186
+packages/db/prisma/seed.ts
+  f0f445473824f98f 1-596
+apps/web/src/components/diagnostic/diagnostic-quiz.tsx
+  f0f445473824f98f 1-191
+.husky/pre-commit
+  f0f445473824f98f 1-2
+apps/server/src/routes/llm-config.ts
+  f0f445473824f98f 1-397
+packages/shared/src/schemas/course.ts
+  f0f445473824f98f 1-59
+packages/shared/src/schemas/review.ts
+  f0f445473824f98f 1-135
+apps/web/src/components/ui-blocks/lesson-artifact.tsx
+  f0f445473824f98f 1-196
+e2e/observability.spec.ts
+  f0f445473824f98f 1-267
+apps/server/src/routes/chat.ts
+  f0f445473824f98f 1-199
+docs/开发/迭代详情/0.2.0/017-架构拆分Phase2.md
+  f0f445473824f98f 1-215
+docs/开发/迭代详情/0.4.0/030-多模型支持后端.md
+  f0f445473824f98f 1-334
+packages/shared/src/services/retrieval.test.ts
+  f0f445473824f98f 1-19
+apps/worker/src/agent/tools/create-tools.test.ts
+  f0f445473824f98f 1-10
+apps/worker/src/streaming/block-parser.ts
+  f0f445473824f98f 1-107
+scripts/kill-ports.mjs
+  f0f445473824f98f 1-18
+docs/开发/迭代详情/1.1.0/042-计算性传感器自定义Linter与结构化测试.md
+  f0f445473824f98f 1-107
+apps/worker/src/agent/fallback-interactive.ts
+  f0f445473824f98f 1-75
+packages/shared/src/schemas/source.test.ts
+  f0f445473824f98f 1-64
+packages/shared/src/services/llm-pricing.ts
+  f0f445473824f98f 1-138
+packages/db/prisma/migrations/20260630142306_add_llm_config_fallback/migration.sql
+  f0f445473824f98f 1-9
+packages/shared/src/services/provider-select.test.ts
+  f0f445473824f98f 1-42
+apps/worker/src/agent/context-breakdown.ts
+  f0f445473824f98f 1-158
+packages/db/prisma/truncate.ts
+  f0f445473824f98f 1-34
+packages/db/prisma/schema.prisma
+  f0f445473824f98f 1-449
+scripts/setup-env.mjs
+  f0f445473824f98f 1-48
+apps/worker/src/agent/tools/create-tools.ts
+  f0f445473824f98f 1-41
+packages/db/prisma/migrations/20260629061112_add_interview/migration.sql
+  f0f445473824f98f 1-31
+apps/worker/src/agent/tools/assess-mastery.test.ts
+  f0f445473824f98f 1-381
+apps/web/src/components/layout/left-sidebar.tsx
+  f0f445473824f98f 1-302
+apps/web/src/components/chat/diagnostic-quiz-card.tsx
+  f0f445473824f98f 1-263
+apps/worker/src/agent/subagents/index.ts
+  f0f445473824f98f 1-10
+apps/worker/src/agent/tools/assess-mastery.ts
+  f0f445473824f98f 1-205
+docs/开发/迭代详情/0.1.0/004-ChatUI.md
+  f0f445473824f98f 1-26
+e2e/home.spec.ts
+  f0f445473824f98f 1-97
+packages/db/prisma/cleanup-observability.ts
+  f0f445473824f98f 1-55
+README.md
+  f0f445473824f98f 1-110
+apps/web/src/components/chat/mode-selector.tsx
+  f0f445473824f98f 1-81
+apps/web/src/components/editor/sandbox-terminal.tsx
+  f0f445473824f98f 1-186
+packages/shared/src/services/interview-service.ts
+  f0f445473824f98f 1-252
+apps/server/src/index.ts
+  f0f445473824f98f 1-119
+apps/web/src/components/settings/llm-config-form.tsx
+  f0f445473824f98f 1-261
+docs/产品/产品定位.md
+  f0f445473824f98f 1-66
+docs/开发/迭代详情/0.2.0/014-快问AI建议回复.md
+  f0f445473824f98f 1-20
+apps/web/index.html
+  f0f445473824f98f 1-16
+apps/web/src/components/ui/input.tsx
+  f0f445473824f98f 1-20
+packages/db/prisma/migrations/20260510015051_add_teaching_mode/migration.sql
+  f0f445473824f98f 1-2
+packages/shared/src/services/crypto.test.ts
+  f0f445473824f98f 1-77
+apps/web/src/components/layout/resizable-divider.tsx
+  f0f445473824f98f 1-70
+apps/worker/src/agent/services/node-service.test.ts
+  f0f445473824f98f 1-172
+docs/开发/迭代详情/0.2.0/012-Agent引擎重构Phase2.md
+  f0f445473824f98f 1-22
+docs/开发/迭代详情/0.4.0/031-多模型支持前端.md
+  f0f445473824f98f 1-272
+docs/superpowers/plans/2026-06-30-bug修复-result接口与路线图渲染.md
+  f0f445473824f98f 1-613
+docs/superpowers/reviews/2026-07-03-2.3.0-主题课程化完整审查.md
+  f0f445473824f98f 1-243
+apps/web/src/components/chat/assessment-card.tsx
+  f0f445473824f98f 1-139
+apps/worker/src/agent/types.ts
+  f0f445473824f98f 1-48
+docs/开发/迭代详情/0.2.0/022-多Agent协作.md
+  f0f445473824f98f 1-196
+e2e/mode-switch.spec.ts
+  f0f445473824f98f 1-90
+packages/shared/src/schemas/course.test.ts
+  f0f445473824f98f 1-103
+apps/web/src/components/ui-blocks/table-block.tsx
+  f0f445473824f98f 1-62
+e2e/learn.spec.ts
+  f0f445473824f98f 1-239
+packages/db/prisma/migrations/20260510135351_add_message_hidden/migration.sql
+  f0f445473824f98f 1-2
+docs/superpowers/plans/2026-06-30-过程可视化与token与互动优化.md
+  f0f445473824f98f 1-676
+docs/开发/迭代详情/0.2.0/015-首页重设计.md
+  f0f445473824f98f 1-15
+packages/shared/src/services/provider-select.ts
+  f0f445473824f98f 1-67
+apps/worker/src/agent/attempt-context.ts
+  f0f445473824f98f 1-61
+packages/shared/src/services/storage.test.ts
+  f0f445473824f98f 1-77
+packages/shared/src/services/video-downloader.test.ts
+  f0f445473824f98f 1-95
+packages/shared/src/services/video-downloader.ts
+  f0f445473824f98f 1-72
+apps/server/src/routes/session-detail.ts
+  f0f445473824f98f 1-229
+apps/web/src/components/ui-blocks/badge-block.tsx
+  f0f445473824f98f 1-27
+packages/db/prisma/migrations/migration_lock.toml
+  f0f445473824f98f 1-3
+apps/web/src/contexts/session-context.tsx
+  f0f445473824f98f 1-162
+apps/worker/package.json
+  f0f445473824f98f 1-27
+packages/shared/src/services/spaced-repetition.test.ts
+  f0f445473824f98f 1-171
+packages/db/prisma/migrations/20260702120524_add_observability_tables/migration.sql
+  f0f445473824f98f 1-103
+apps/server/src/routes/review.ts
+  f0f445473824f98f 1-138
+apps/worker/src/agent/tools/index.ts
+  f0f445473824f98f 1-7
+apps/server/src/routes/suggested-topics.ts
+  f0f445473824f98f 1-14
+.npmrc
+  f0f445473824f98f 1-2
+apps/web/src/components/layout/three-column.tsx
+  f0f445473824f98f 1-110
+apps/web/src/components/sidebar/code-panel.tsx
+  f0f445473824f98f 1-433
+packages/shared/src/services/observability.ts
+  f0f445473824f98f 1-797
+scripts/check-doc-consistency.mjs
+  f0f445473824f98f 1-166
+packages/shared/src/services/retry.ts
+  f0f445473824f98f 1-52
+packages/shared/tsconfig.json
+  f0f445473824f98f 1-9
+apps/web/src/components/chat/chat-input.tsx
+  f0f445473824f98f 1-317
+e2e/global-teardown.ts
+  f0f445473824f98f 1-35
+opensandbox.toml
+  f0f445473824f98f 1-20
+packages/shared/src/schemas/llm-config.ts
+  f0f445473824f98f 1-156
+apps/web/tsconfig.json
+  f0f445473824f98f 1-30
+apps/worker/src/agent/tools/record-strength.ts
+  f0f445473824f98f 1-40
+packages/db/tsconfig.json
+  f0f445473824f98f 1-9
+docs/开发/开发日志.md
+  f0f445473824f98f 1-27
+apps/web/components.json
+  f0f445473824f98f 1-25
+docs/开发/迭代详情/0.2.0/016-架构拆分Phase1.md
+  f0f445473824f98f 1-157
+docs/开发/迭代详情/0.3.0/027-聊天内诊断重构.md
+  f0f445473824f98f 1-117
+packages/db/prisma/migrations/20260626163818_enum_status_fields/migration.sql
+  f0f445473824f98f 1-42
+packages/shared/src/services/provider-registry.test.ts
+  f0f445473824f98f 1-123
+scripts/check-deps.mjs
+  f0f445473824f98f 1-155
+.agents/references/文档同步规则.md
+  f0f445473824f98f 1-113
+apps/server/src/services/course.test.ts
+  f0f445473824f98f 1-240
+apps/web/src/components/ui-blocks/callout-block.tsx
+  f0f445473824f98f 1-66
+apps/web/src/components/ui-blocks/diagram-renderer.tsx
+  f0f445473824f98f 1-17
+apps/web/src/components/ui-blocks/heading-block.tsx
+  f0f445473824f98f 1-13
+apps/web/src/components/ui-blocks/interactive-block.tsx
+  f0f445473824f98f 1-342
+apps/web/src/hooks/use-chat-stream.ts
+  f0f445473824f98f 1-1173
+apps/web/src/components/logo.tsx
+  f0f445473824f98f 1-52
+apps/worker/src/agent/services/node-service.ts
+  f0f445473824f98f 1-45
+docs/开发/迭代详情/0.2.0/021-代码执行沙箱.md
+  f0f445473824f98f 1-233
+docs/开发/迭代详情/0.3.0/028-SSE事件扩展.md
+  f0f445473824f98f 1-76
+apps/worker/src/agent/tools/advance-node.ts
+  f0f445473824f98f 1-31
+docs/superpowers/plans/2026-06-30-agent-loop健壮性迭代.md
+  f0f445473824f98f 1-1014
+docs/superpowers/plans/2026-06-30-learn会话进入体验优化.md
+  f0f445473824f98f 1-514
+docs/设计/API接口.md
+  f0f445473824f98f 1-1318
+apps/server/src/routes/sandbox.ts
+  f0f445473824f98f 1-170
+docs/设计/安全设计.md
+  f0f445473824f98f 1-229
+packages/shared/src/services/diagnostic.ts
+  f0f445473824f98f 1-157
+apps/web/src/components/chat/quick-question.tsx
+  f0f445473824f98f 1-155
+docs/superpowers/specs/2026-06-27-教学模式重设计-design.md
+  f0f445473824f98f 1-583
+packages/shared/src/services/embedding.test.ts
+  f0f445473824f98f 1-59
+vitest.config.ts
+  f0f445473824f98f 1-22
+docs/README.md
+  f0f445473824f98f 1-66
+apps/web/src/components/ui-blocks/code-result-block.tsx
+  f0f445473824f98f 1-139
+apps/web/src/pages/observability/session-list.tsx
+  f0f445473824f98f 1-190
+apps/server/src/services/queue.ts
+  f0f445473824f98f 1-11
+tsconfig.base.json
+  f0f445473824f98f 1-20
+docs/设计/Prompt设计.md
+  f0f445473824f98f 1-779
+packages/shared/src/schemas/roadmap.ts
+  f0f445473824f98f 1-15
+apps/worker/src/agent/tools/delegate-task.ts
+  f0f445473824f98f 1-153
+apps/server/src/routes/suggest-reply.ts
+  f0f445473824f98f 1-58
+apps/worker/src/agent/tools/ask-question.ts
+  f0f445473824f98f 1-61
+apps/worker/src/agent/tools/score-answer.test.ts
+  f0f445473824f98f 1-107
+packages/db/prisma/migrations/20260703154000_backfill_lesson_artifact_identity/migration.sql
+  f0f445473824f98f 1-38
+e2e/interview.spec.ts
+  f0f445473824f98f 1-336
+apps/web/src/lib/api-client.ts
+  f0f445473824f98f 1-415
+apps/web/src/components/ui-blocks/quiz-panel.tsx
+  f0f445473824f98f 1-68
+apps/worker/src/sandbox/client.ts
+  f0f445473824f98f 1-51
+.cursor/rules/project.mdc
+  f0f445473824f98f 1-8
+.agents/references/质量门控.md
+  f0f445473824f98f 1-104
+packages/shared/src/schemas/llm-config.test.ts
+  f0f445473824f98f 1-16
+.windsurfrules
+  f0f445473824f98f 1
+packages/db/prisma/migrations/20260703170000_add_mastery_evidence/migration.sql
+  f0f445473824f98f 1-2
+apps/worker/src/agent/tools/push-code.ts
+  f0f445473824f98f 1-28
+docs/开发/迭代详情/0.3.0/024-renderUI工具结构化教学.md
+  f0f445473824f98f 1-43
+packages/db/prisma/migrations/20260703120000_add_review_attempt_interview_lifecycle/migration.sql
+  f0f445473824f98f 1-63
+apps/web/src/components/ui-blocks/formula-display.tsx
+  f0f445473824f98f 1-24
+apps/web/src/components/ui-blocks/mastery-report-block.tsx
+  f0f445473824f98f 1-92
+apps/web/src/components/ui-blocks/explore/fill-blank.tsx
+  f0f445473824f98f 1-41
+apps/server/tsconfig.json
+  f0f445473824f98f 1-13
+apps/web/src/components/editor/sandbox-file-tree.tsx
+  f0f445473824f98f 1-114
+apps/web/src/components/ui/avatar.tsx
+  f0f445473824f98f 1-107
+apps/web/src/lib/usage-metrics.ts
+  f0f445473824f98f 1-65
+apps/worker/src/agent/tools/record-misconception.test.ts
+  f0f445473824f98f 1-153
+apps/web/src/components/roadmap/roadmap-node.tsx
+  f0f445473824f98f 1-94
+apps/web/src/components/ui-blocks/explore/ordering.tsx
+  f0f445473824f98f 1-48
+apps/worker/src/processors/source-processing.ts
+  f0f445473824f98f 1-104
+docs/开发/迭代详情/0.4.0/036-浅色主题与皮肤切换.md
+  f0f445473824f98f 1-162
+apps/worker/src/sandbox/languages.ts
+  f0f445473824f98f 1-25
+e2e/quick-features.spec.ts
+  f0f445473824f98f 1-30
+docs/开发/迭代详情/0.3.0/025-右侧栏实时代码编辑器.md
+  f0f445473824f98f 1-90
+e2e/chat.spec.ts
+  f0f445473824f98f 1-40
+packages/shared/src/services/llm-backfill.ts
+  f0f445473824f98f 1-65
+packages/shared/src/services/provider-registry.ts
+  f0f445473824f98f 1-611
+apps/worker/src/agent/prompts/interview.test.ts
+  f0f445473824f98f 1-77
+docs/开发/迭代详情/0.1.0/006-诊断摸底.md
+  f0f445473824f98f 1-21
+.env.example
+  f0f445473824f98f 1-52
+packages/shared/src/services/interview-service.test.ts
+  f0f445473824f98f 1-344
+packages/db/prisma/migrations/20260627205849_add_llm_config_source/migration.sql
+  f0f445473824f98f 1-2
+apps/web/src/components/ui-blocks/index.tsx
+  f0f445473824f98f 1-56
+apps/web/src/components/ui/button.tsx
+  f0f445473824f98f 1-58
+packages/db/prisma/migrations/20260703153000_add_course_identity_key/migration.sql
+  f0f445473824f98f 1-53
+packages/db/prisma/migrations/20260509082553_add_message_status/migration.sql
+  f0f445473824f98f 1-2
+docs/开发/迭代详情/0.4.0/033-首页交互优化.md
+  f0f445473824f98f 1-116
+apps/web/src/components/chat/chat-message.tsx
+  f0f445473824f98f 1-98
+apps/server/src/services/sandbox.ts
+  f0f445473824f98f 1-276
+docs/设计/设计系统.md
+  f0f445473824f98f 1-456
+packages/shared/src/schemas/interview.ts
+  f0f445473824f98f 1-42
+apps/web/vite.config.ts
+  f0f445473824f98f 1-28
+packages/shared/src/schemas/ui-block.ts
+  f0f445473824f98f 1-237
+apps/worker/src/agent/prompts/tutor.ts
+  f0f445473824f98f 1-181
+packages/db/prisma/migrations/20260508040111_init/migration.sql
+  f0f445473824f98f 1-113
+packages/db/src/index.ts
+  f0f445473824f98f 1-11
+docs/开发/迭代详情/0.1.0/001-项目骨架.md
+  f0f445473824f98f 1-23
+apps/web/postcss.config.js
+  f0f445473824f98f 1-7
+packages/shared/src/services/review-service.ts
+  f0f445473824f98f 1-464
+apps/worker/src/processors/chat-turn.test.ts
+  f0f445473824f98f 1-49
+packages/shared/src/schemas/source.ts
+  f0f445473824f98f 1-32
+packages/db/prisma/migrations/20260511135347_add_llm_config/migration.sql
+  f0f445473824f98f 1-27
+apps/worker/src/agent/prompts/interview.ts
+  f0f445473824f98f 1-112
+e2e/fixtures/db.ts
+  f0f445473824f98f 1-26
+docs/开发/迭代详情/1.1.0/043-CICD流水线与文档一致性检查.md
+  f0f445473824f98f 1-110
+apps/worker/src/agent/tools/record-review-result.ts
+  f0f445473824f98f 1-34
+apps/worker/src/index.ts
+  f0f445473824f98f 1-93
+docs/开发/迭代详情/1.1.0/047-RedisMinIO功能闭环.md
+  f0f445473824f98f 1-129
+eslint.config.mjs
+  f0f445473824f98f 1-57
+docs/开发/迭代详情/0.1.0/005-知识图谱.md
+  f0f445473824f98f 1-23
+docs/开发/迭代详情/1.1.0/044-漂移治理HarnessReferences自检与过时内容清理.md
+  f0f445473824f98f 1-88
+docs/开发/迭代详情/0.2.0/020-A2UI框架代码编辑器.md
+  f0f445473824f98f 1-239
+docs/开发/迭代详情/0.1.0/010-会话管理.md
+  f0f445473824f98f 1-23
+apps/web/src/components/ui-blocks/explore/chart-slider.tsx
+  f0f445473824f98f 1-93
+apps/web/src/components/ui/scroll-area.tsx
+  f0f445473824f98f 1-52
+.prettierignore
+  f0f445473824f98f 1-10
+docs/superpowers/plans/2026-06-27-模型配置引导-phase0.md
+  f0f445473824f98f 1-1123
+docs/superpowers/specs/2026-06-30-learn会话进入体验优化-design.md
+  f0f445473824f98f 1-215
+apps/worker/src/agent/tools/render-ui.ts
+  f0f445473824f98f 1-197
+docs/开发/迭代详情/2.0.0/053-UI统一工作台与响应式.md
+  f0f445473824f98f 1-229
+apps/web/src/components/layout/mode-tabs.tsx
+  f0f445473824f98f 1-68
+apps/web/src/lib/observability-api.ts
+  f0f445473824f98f 1-109
+apps/worker/src/agent/tools/retrieve-context.ts
+  f0f445473824f98f 1-40
+apps/worker/src/agent/tools/advance-node.test.ts
+  f0f445473824f98f 1-31
+docs/开发/迭代详情/0.4.0/035-左侧栏诊断阶段进度隐藏.md
+  f0f445473824f98f 1-71
+apps/web/src/components/theme-provider.tsx
+  f0f445473824f98f 1-95
+apps/worker/src/agent/attempt-context.test.ts
+  f0f445473824f98f 1-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.9.9",
+  "base_commit_sha": "2c49623e685074bb1f033c5916d15bd1cceea745",
+  "prompts": {
+    "f0f445473824f98f": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "ed2f2c2b-f370-41a9-af6a-42864387afb9",
+        "model": "gemini-4-neon-xhigh"
+      },
+      "human_author": "caosiwei97 <46233693+caosiwei97@users.noreply.github.com>",
+      "messages": [],
+      "total_additions": 59220,
+      "total_deletions": 0,
+      "accepted_lines": 59220,
+      "overriden_lines": 0,
+      "messages_url": "https://gitai.cvte.com/cas/d0226edccd351ab867da9d53b2e5bfb285dc744bcffe86578d1270e41fda07ca",
+      "token_usage": {
+        "input_tokens": 86246,
+        "output_tokens": 50218,
+        "cache_read_tokens": 7410035,
+        "cache_creation_tokens": null,
+        "total_cost": null
+      }
+    }
+  }
+}
