@@ -3,8 +3,18 @@
 // 用法: pnpm check:docs
 // 退出码: 0 全部通过, 1 有不一致
 
-import { readFileSync, readdirSync, existsSync } from "node:fs";
-import { join } from "node:path";
+import {
+  readFileSync,
+  readdirSync,
+  existsSync,
+  lstatSync,
+  readlinkSync,
+  realpathSync,
+} from "node:fs";
+import { parseDocument } from "yaml";
+import { fromMarkdown } from "mdast-util-from-markdown";
+import { visit } from "unist-util-visit";
+import { join, resolve, dirname, sep } from "node:path";
 
 const ROOT = process.cwd();
 const read = (p) => readFileSync(join(ROOT, p), "utf8");
@@ -149,12 +159,89 @@ function checkReferencesExist() {
   };
 }
 
+function checkSkillFile(file, errors) {
+  const source = read(file);
+  const header = /^---[ \t]*\r?\n([\s\S]*?)^---[ \t]*\r?$/m.exec(source);
+  if (header?.index !== 0) {
+    errors.push(file + " 缺少 frontmatter（name、description）");
+    return;
+  }
+  const metadata = parseDocument(header[1]);
+  if (metadata.errors.length) errors.push(file + " frontmatter YAML 格式错误");
+  for (const key of ["name", "description"]) {
+    const value = metadata.get(key);
+    if (typeof value !== "string" || !value.trim()) {
+      errors.push(file + " 缺少非空字段 " + key);
+    }
+  }
+
+  // 只读取 Markdown 语法树中的链接，跳过代码示例。
+  const body = fromMarkdown(source.slice(header[0].length));
+  visit(body, ["link", "image", "definition"], ({ url }) => {
+    const path = url.split(/[?#]/, 1)[0];
+    if (!path || /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(path)) return;
+    try {
+      const target = realpathSync(
+        resolve(dirname(file), decodeURIComponent(path)),
+      );
+      if (target === ROOT || target.startsWith(ROOT + sep)) return;
+    } catch {
+      // 路径不存在或 URL 编码无效时，报告原始链接。
+    }
+    errors.push(file + " 链接无效或超出仓库范围 " + url);
+  });
+}
+
+function checkSkills() {
+  const errors = [];
+  const root = ".agents/skills";
+  const alias = ".claude/skills";
+  const skills = lstatSync(root, { throwIfNoEntry: false })?.isDirectory()
+    ? readdirSync(root, { withFileTypes: true }).filter((entry) =>
+        entry.isDirectory(),
+      )
+    : [];
+  if (!skills.length) errors.push(root + " 下缺少 Skill");
+  for (const skill of skills) {
+    const file = join(root, skill.name, "SKILL.md");
+    if (lstatSync(file, { throwIfNoEntry: false })?.isFile()) {
+      checkSkillFile(file, errors);
+    } else {
+      errors.push("缺少文件 " + file);
+    }
+  }
+
+  const link = lstatSync(alias, { throwIfNoEntry: false });
+  if (
+    link &&
+    (!link.isSymbolicLink() ||
+      readlinkSync(alias) !== "../.agents/skills" ||
+      !existsSync(alias) ||
+      realpathSync(alias) !== join(ROOT, root))
+  ) {
+    errors.push(alias + " 必须是指向 ../.agents/skills 的有效相对软链");
+  }
+  for (const [file] of read("AGENTS.md").matchAll(
+    /\.agents\/skills\/[^\s'"\x60<>]+?\/SKILL\.md/g,
+  )) {
+    if (!lstatSync(file, { throwIfNoEntry: false })?.isFile()) {
+      errors.push("AGENTS.md 引用缺失 " + file);
+    }
+  }
+  return {
+    name: "Skill 元数据、链接与入口",
+    passed: !errors.length,
+    message: errors.join("，") || skills.length + " 个 Skill 检查通过",
+  };
+}
+
 results.push(checkPrisma());
 results.push(checkEnv());
 results.push(checkRoutes());
 results.push(checkTools());
 results.push(checkPorts());
 results.push(checkReferencesExist());
+results.push(checkSkills());
 
 console.log("\n📄 文档-代码一致性检查\n");
 for (const r of results) {
