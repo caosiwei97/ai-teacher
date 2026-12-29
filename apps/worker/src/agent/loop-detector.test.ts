@@ -4,8 +4,8 @@ import { LoopDetector } from "./loop-detector";
 describe("LoopDetector", () => {
   it("无重复 → 无检测", () => {
     const d = new LoopDetector();
-    expect(d.check({ toolName: "retrieve-context", args: { query: "a" } })).toBeNull();
-    expect(d.check({ toolName: "retrieve-context", args: { query: "b" } })).toBeNull();
+    expect(d.check({ toolName: "retrieveContext", args: { query: "a" } })).toBeNull();
+    expect(d.check({ toolName: "retrieveContext", args: { query: "b" } })).toBeNull();
   });
 
   it("相同指纹连续 ≥2 → hash-loop", () => {
@@ -25,17 +25,17 @@ describe("LoopDetector", () => {
     expect(r?.type).toBe("ping-pong");
   });
 
-  it("retrieve-context 白名单放宽：连续 2 次相同不报 hash-loop", () => {
+  it("retrieveContext 白名单放宽：连续 2 次相同不报 hash-loop", () => {
     const d = new LoopDetector();
-    d.check({ toolName: "retrieve-context", args: { query: "a" } });
-    const r = d.check({ toolName: "retrieve-context", args: { query: "a" } });
+    d.check({ toolName: "retrieveContext", args: { query: "a" } });
+    const r = d.check({ toolName: "retrieveContext", args: { query: "a" } });
     expect(r).toBeNull();
   });
 
-  it("retrieve-context 连续 5 次相同 → 仍熔断", () => {
+  it("retrieveContext 连续 5 次相同 → 仍熔断", () => {
     const d = new LoopDetector();
-    for (let i = 0; i < 4; i++) d.check({ toolName: "retrieve-context", args: { query: "a" } });
-    const r = d.check({ toolName: "retrieve-context", args: { query: "a" } });
+    for (let i = 0; i < 4; i++) d.check({ toolName: "retrieveContext", args: { query: "a" } });
+    const r = d.check({ toolName: "retrieveContext", args: { query: "a" } });
     expect(r?.type).toBe("hash-loop");
   });
 

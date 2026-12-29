@@ -1,5 +1,5 @@
 // 循环检测：哈希指纹 + ping-pong + 全局熔断
-// 只读工具（retrieve-context 等）放宽阈值，避免误杀合法分页/重试
+// 只读工具（retrieveContext 等）放宽阈值，避免误杀合法分页/重试
 
 export interface LoopDetection {
   type: "hash-loop" | "ping-pong" | "circuit-break";
@@ -12,7 +12,7 @@ interface ToolCall {
 }
 
 // 可重复调用的只读工具白名单（放宽到连续 5 次才报）
-const READONLY_WHITELIST = new Set(["retrieve-context", "search"]);
+const READONLY_WHITELIST = new Set(["retrieveContext", "search"]);
 
 function fingerprint(call: ToolCall): string {
   // 归一化：排序 args key，忽略分页 offset/limit

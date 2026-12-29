@@ -288,7 +288,9 @@ test.describe("Interview — 面试模式（分类 S）", () => {
     await page.locator("form").evaluate((el) =>
       el.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })),
     );
-    await scoreChatPromise;
+    const scoreResponse = await scoreChatPromise;
+    expect(scoreResponse.ok()).toBeTruthy();
+    expect(await scoreResponse.finished()).toBeNull();
 
     // P1-2/P1-3 验收：questionLog[0] Q/A 一一对应，answer 非 placeholder，
     // scopeNodeIds 为持久化值，nodeId 在 scope 内 → 非 exploratory
@@ -315,15 +317,21 @@ test.describe("Interview — 面试模式（分类 S）", () => {
     expect(entry.exploratory).toBe(false);
 
     // finalize：点击「结束并复盘」→ P1-4 scoreAnswer 工具已从工具集移除，不会再生成追问
-    const finalizeChatPromise = page.waitForRequest(
-      (r) => r.url().includes("/api/chat") && r.method() === "POST",
+    // 同一会话可能保留上一场的评分卡，按本次请求和新增卡片判断复盘完成。
+    const cards = page.getByText("面试评分卡", { exact: true });
+    const previousCount = await cards.count();
+    const finalizeChatPromise = page.waitForResponse(
+      (r) => r.url().endsWith("/api/chat") && r.request().method() === "POST",
     );
     await page.locator("button:has-text('结束并复盘')").click();
-    const finalizeReq = await finalizeChatPromise;
-    expect(finalizeReq.postDataJSON().messages).toEqual([
+    const response = await finalizeChatPromise;
+    expect(response.ok()).toBeTruthy();
+    expect(response.request().postDataJSON().messages).toEqual([
       { role: "user", content: "[finalize-interview]" },
     ]);
-    await expect(page.locator("text=面试评分卡")).toBeVisible({ timeout: 20000 });
+    expect(await response.finished()).toBeNull();
+    await expect(cards).toHaveCount(previousCount + 1);
+    await expect(cards.last()).toBeVisible();
 
     // P1-4 验收：finalize 后 status=completed（不再 in_progress），评分基于真实答案（非 exploratory 进主评分）
     const res2 = await request.get(

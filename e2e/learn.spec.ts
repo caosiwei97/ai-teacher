@@ -102,6 +102,10 @@ test.describe("Learn Page — Chat Input", () => {
     await page.getByTestId("diagnostic-option-d2-b").click();
     await page.getByTestId("diagnostic-option-d3-a").click();
     await expect(page.getByTestId("diagnostic-submit-button")).toBeEnabled();
+    const lessonStream = page.waitForResponse(response =>
+      response.url().endsWith("/api/chat") && !!response.request().postData()?.includes("[Continue]"),
+      { timeout: 60000 },
+    );
     await page.getByTestId("diagnostic-submit-button").click();
 
     const loadingTip = page.getByTestId("diagnostic-loading-tip");
@@ -111,11 +115,22 @@ test.describe("Learn Page — Chat Input", () => {
     await expect(page.locator("span", { hasText: "路线已生成，正在准备第一节互动练习…" })).toBeVisible({ timeout: 60000 });
     await expect(page.getByText("路线已经准备好。")).toBeVisible({ timeout: 60000 });
     await expect(page.getByTestId("interactive-lesson-card")).toBeVisible({ timeout: 30000 });
-    await expect(page.getByText("互动练习")).toBeVisible();
+    await expect(page.getByTestId("interactive-lesson-card").getByText("互动练习", { exact: true })).toBeVisible();
     await expect(page.getByText("等待作答")).toBeVisible();
     await expect(page.getByTestId("diagnostic-loading-tip")).toHaveCount(0);
     await expect(page.getByTestId("diagnostic-quiz-card")).toHaveCount(1);
     await expect(page.getByText("很高兴带你进入个人投资理财的世界")).toHaveCount(0);
+    // Mock 在工具完成后的下一步输出补充文字，等待整轮结束再验证刷新。
+    const checkLesson = async () => {
+      await expect(page.getByText("我们先从个人现金流开始", { exact: false })).toBeVisible()
+      await expect(page.getByTestId("interactive-lesson-card")).toBeVisible()
+      await expect(page.getByText("这是一个模拟回复。").last()).toBeVisible()
+    }
+    await expect(page.getByText("这是一个模拟回复。").last()).toBeVisible()
+    expect(await (await lessonStream).finished()).toBeNull()
+    await checkLesson()
+    await page.reload()
+    await checkLesson()
   });
 
   test("should display textarea with placeholder", async ({ page }) => {

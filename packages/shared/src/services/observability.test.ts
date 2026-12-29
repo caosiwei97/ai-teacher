@@ -87,7 +87,7 @@ function makeFullMockPrisma() {
               else t[k] = v;
             }
           }
-          return { count: 1 };
+          return t;
         },
         updateMany: async ({ where, data }: any) => {
           for (const t of traces.values())
@@ -141,9 +141,7 @@ function makeFullMockPrisma() {
         const snapshot = {
           gens: new Map([...gens.entries()].map(([k, v]) => [k, { ...v }])),
           tools: new Map([...tools.entries()].map(([k, v]) => [k, { ...v }])),
-          traces: new Map(
-            [...traces.entries()].map(([k, v]) => [k, { ...v }]),
-          ),
+          traces: new Map([...traces.entries()].map(([k, v]) => [k, { ...v }])),
         };
         const restore = () => {
           gens.clear();
@@ -308,6 +306,7 @@ describe("observability 固定 3 步算法", () => {
     });
     await cleanupStaleRunning(m.prisma);
     expect(m.gens.get("g1").status).toBe("error");
+    expect(m.gens.get("g1").durationMs).toBe(2147483647);
     expect(m.gens.get("g1").pricingStatus).toBe("usage-unavailable");
     expect(m.traces.get("trace1").generationCount).toBe(1); // ★ 复用聚合
     expect(m.traces.get("trace1").usageMissingCount).toBe(1);
@@ -365,7 +364,53 @@ describe("observability 固定 3 步算法", () => {
     });
     await cleanupStaleRunning(m.prisma);
     expect(m.tools.get("t1").status).toBe("error");
+    expect(m.tools.get("t1").durationMs).toBe(2147483647);
     expect(m.traces.get("trace1").toolCount).toBe(1); // ★ 复用聚合
     expect(m.traces.get("trace1").status).toBe("error");
+    expect(m.traces.get("trace1").durationMs).toBe(2147483647);
+  });
+});
+
+it("耗时和计数限制在非负 INT4 范围", async () => {
+  const { clampInt4, clampDurationMs } = await import("./observability");
+  expect(clampDurationMs(26 * 86400000)).toBe(2147483647);
+  expect(clampDurationMs(-2)).toBe(0);
+  expect([NaN, Infinity, -1, 1.9].map(clampInt4)).toEqual([
+    0, 2147483647, 0, 1,
+  ]);
+});
+
+it("计数和 token 累计饱和，重复完成不会重复聚合", async () => {
+  const m = makeFullMockPrisma();
+  const trace = await createTurnTrace({
+    sessionId: "s",
+    messageId: "m",
+    prisma: m.prisma,
+  });
+  const row = m.traces.get("trace1");
+  row.generationCount = 2147483647;
+  row.totalInputTokens = 100;
+  const handle = await trace.startGeneration({
+    phase: "agent-loop",
+    provider: "mock",
+    modelId: "m",
+    mode: "stream",
+  });
+  handle.t0 = Date.now() + 100000;
+  for (let i = 0; i < 2; i++)
+    await trace.finishGeneration(handle, {
+      status: "success",
+      usage: { inputTokens: 3e9, outputTokens: 4 } as NonNullable<
+        Parameters<typeof trace.finishGeneration>[1]["usage"]
+      >,
+    });
+  expect(m.gens.get(handle.generationId)).toMatchObject({
+    durationMs: 0,
+    inputTokens: 2147483647,
+  });
+  expect(row).toMatchObject({
+    generationCount: 2147483647,
+    totalInputTokens: 2147483647,
+    totalOutputTokens: 4,
   });
 });

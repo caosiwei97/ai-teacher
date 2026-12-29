@@ -379,3 +379,26 @@ describe("assessMastery tool", () => {
     });
   });
 });
+
+it("互动自测只保留选择题证据，不能把未上传的操作算作实践", async () => {
+  mockFindUnique.mockResolvedValue({
+    id: "n1",
+    status: "in_progress",
+    roadmap: { sessionId: ctx.sessionId, nodes: [{ id: "n1", status: "in_progress" }] },
+  });
+  const result = await assessMasteryTool.execute(
+    { ...baseParams, evidenceTypes: ["choice", "practice"] },
+    { ...ctx, currentUserContent: "[Interactive Response] a" },
+  );
+  expect(result).toMatchObject({
+    score: 79,
+    evidenceTypes: ["choice"],
+    masteryDecision: "insufficient_evidence",
+  });
+  expect(mockUpdate).toHaveBeenLastCalledWith(expect.objectContaining({
+    data: expect.objectContaining({
+      status: "in_progress",
+      reviewLog: expect.objectContaining({ evidenceTypes: ["choice"] }),
+    }),
+  }));
+});

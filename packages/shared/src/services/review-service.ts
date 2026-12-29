@@ -58,7 +58,7 @@ export const ReviewService = {
   async getDueNodes(sessionId: string, now: Date = new Date()): Promise<ReviewDueItem[]> {
     const session = await prisma.session.findUnique({
       where: { id: sessionId },
-      include: { roadmap: { include: { nodes: { orderBy: { index: "asc" } } } } },
+      select: { roadmap: { include: { nodes: { orderBy: { index: "asc" } } } } },
     });
     if (!session?.roadmap) return [];
     const due = selectDueReviewNodes(
@@ -111,7 +111,7 @@ export const ReviewService = {
   async getSummary(sessionId: string): Promise<ReviewSummary> {
     const session = await prisma.session.findUnique({
       where: { id: sessionId },
-      include: { roadmap: { include: { nodes: { orderBy: { index: "asc" } } } } },
+      select: { roadmap: { include: { nodes: { orderBy: { index: "asc" } } } } },
     });
     const nodes = (session?.roadmap?.nodes ?? []) as ReviewableNode[];
     const mastered = nodes.filter((n) => n.status === "mastered");
@@ -428,7 +428,7 @@ async function buildAttemptOutput(attempt: {
 }): Promise<ReviewAttemptOutput> {
   const session = await prisma.session.findUnique({
     where: { id: attempt.sessionId },
-    include: {
+    select: {
       roadmap: { include: { nodes: { orderBy: { index: "asc" } } } },
     },
   });

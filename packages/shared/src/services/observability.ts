@@ -1,6 +1,6 @@
 // packages/shared/src/services/observability.ts
 import { randomUUID } from "node:crypto";
-import type { PrismaClient } from "@prisma/client";
+import type { PrismaClient, Prisma } from "@prisma/client";
 import type { LanguageModelUsage } from "ai";
 import type { PromptContextBreakdown } from "../index"; // 确认路径（Task B2 Step 2）
 import {
@@ -8,6 +8,15 @@ import {
   type CostBreakdown,
   type PricingStatus,
 } from "./llm-pricing";
+
+export function clampInt4(value: number) {
+  return Number.isNaN(value)
+    ? 0
+    : Math.min(2_147_483_647, Math.max(0, Math.trunc(value)));
+}
+export function clampDurationMs(elapsed: number) {
+  return clampInt4(elapsed);
+}
 
 export type LlmPhase =
   | "agent-loop"
@@ -179,7 +188,7 @@ function disabledGen(
     provider: input.provider,
     modelId: input.modelId,
     mode: input.mode,
-    stepIndex: input.stepIndex,
+    stepIndex: input.stepIndex == null ? undefined : clampInt4(input.stepIndex),
   };
 }
 function disabledTool(input: {
@@ -196,7 +205,7 @@ function disabledTool(input: {
     generationId: input.generationId,
     toolCallId: input.toolCallId,
     toolName: input.toolName,
-    stepIndex: input.stepIndex,
+    stepIndex: input.stepIndex == null ? undefined : clampInt4(input.stepIndex),
   };
 }
 
@@ -270,7 +279,8 @@ function makeTurnContext(
         provider: input.provider,
         modelId: input.modelId,
         mode: input.mode,
-        stepIndex: input.stepIndex,
+        stepIndex:
+          input.stepIndex == null ? undefined : clampInt4(input.stepIndex),
       };
       try {
         await withTimeout(
@@ -282,7 +292,10 @@ function makeTurnContext(
               messageId,
               turnTraceId: traceId,
               jobId: undefined,
-              stepIndex: input.stepIndex,
+              stepIndex:
+                input.stepIndex == null
+                  ? undefined
+                  : clampInt4(input.stepIndex),
               phase: input.phase,
               provider: input.provider,
               modelId: input.modelId,
@@ -324,7 +337,8 @@ function makeTurnContext(
         generationId: input.generationId,
         toolCallId: input.toolCallId,
         toolName: input.toolName,
-        stepIndex: input.stepIndex,
+        stepIndex:
+          input.stepIndex == null ? undefined : clampInt4(input.stepIndex),
       };
       try {
         await withTimeout(
@@ -338,7 +352,10 @@ function makeTurnContext(
               generationId: input.generationId,
               toolCallId: input.toolCallId,
               toolName: input.toolName,
-              stepIndex: input.stepIndex,
+              stepIndex:
+                input.stepIndex == null
+                  ? undefined
+                  : clampInt4(input.stepIndex),
               status: "running",
               aggregatedAt: null,
               startedAt: new Date(handle.t0),
@@ -372,10 +389,10 @@ function makeTurnContext(
               data: {
                 status,
                 finishedAt: new Date(),
-                durationMs: Date.now() - traceT0,
+                durationMs: clampDurationMs(Date.now() - traceT0),
                 errorMessage: patch?.errorMessage,
                 ...(patch?.stepCount != null
-                  ? { stepCount: patch.stepCount }
+                  ? { stepCount: clampInt4(patch.stepCount) }
                   : {}),
               },
             });
@@ -479,7 +496,8 @@ async function finishGenerationTx(
         provider: handle.provider,
         modelId: handle.modelId,
         mode: handle.mode,
-        stepIndex: handle.stepIndex,
+        stepIndex:
+          handle.stepIndex == null ? undefined : clampInt4(handle.stepIndex),
         status: "running",
         pricingStatus: "pending",
         aggregatedAt: null,
@@ -499,15 +517,18 @@ async function finishGenerationTx(
         pricingStatus,
         ...(patch.usage
           ? {
-              inputTokens: patch.usage.inputTokens ?? 0,
-              outputTokens: patch.usage.outputTokens ?? 0,
+              inputTokens: clampInt4(patch.usage.inputTokens ?? 0),
+              outputTokens: clampInt4(patch.usage.outputTokens ?? 0),
               // ★ outputTokens 已含 reasoning（不重复计费），单独存 reasoning 只为展示
-              reasoningTokens:
+              reasoningTokens: clampInt4(
                 patch.usage.outputTokenDetails?.reasoningTokens ?? 0,
-              cacheReadTokens:
+              ),
+              cacheReadTokens: clampInt4(
                 patch.usage.inputTokenDetails?.cacheReadTokens ?? 0,
-              cacheWriteTokens:
+              ),
+              cacheWriteTokens: clampInt4(
                 patch.usage.inputTokenDetails?.cacheWriteTokens ?? 0,
+              ),
             }
           : {}),
         ...(cost
@@ -520,17 +541,18 @@ async function finishGenerationTx(
             }
           : {}),
         finishedAt: new Date(),
-        durationMs: Date.now() - handle.t0,
+        durationMs: clampDurationMs(Date.now() - handle.t0),
         aggregatedAt: new Date(),
         errorMessage: patch.errorMessage,
       },
     });
     // 步骤 3：仅 count=1 时聚合 TurnTrace
     if (updated.count === 1 && turnTraceId) {
-      await tx.turnTrace.update({
-        where: { id: turnTraceId },
-        data: aggregateTurnTraceData(patch.usage, pricingStatus, cost),
-      });
+      await incrementTrace(
+        tx,
+        turnTraceId,
+        aggregateTurnTraceData(patch.usage, pricingStatus, cost),
+      );
     }
   });
 }
@@ -558,7 +580,8 @@ async function finishToolTx(
         generationId: handle.generationId,
         toolCallId: handle.toolCallId,
         toolName: handle.toolName,
-        stepIndex: handle.stepIndex,
+        stepIndex:
+          handle.stepIndex == null ? undefined : clampInt4(handle.stepIndex),
         status: "running",
         aggregatedAt: null,
         startedAt: new Date(handle.t0),
@@ -570,7 +593,7 @@ async function finishToolTx(
       data: {
         status: patch.status,
         finishedAt: new Date(),
-        durationMs: Date.now() - handle.t0,
+        durationMs: clampDurationMs(Date.now() - handle.t0),
         aggregatedAt: new Date(),
         errorMessage: patch.errorMessage,
         paramsJson: redactParams(patch.paramsJson) as any,
@@ -578,12 +601,35 @@ async function finishToolTx(
       },
     });
     if (updated.count === 1 && turnTraceId) {
-      await tx.turnTrace.update({
-        where: { id: turnTraceId },
-        data: { toolCount: { increment: 1 } },
-      });
+      await incrementTrace(tx, turnTraceId, { toolCount: { increment: 1 } });
     }
   });
+}
+
+// 先锁住本轮记录，再按剩余容量累加，避免多个工具并发完成时总数溢出。
+async function incrementTrace(
+  tx: Prisma.TransactionClient,
+  id: string,
+  changes: Record<string, { increment: number }>,
+) {
+  const row = await tx.turnTrace.update({
+    where: { id },
+    data: { generationCount: { increment: 0 } },
+  });
+  const data: Record<string, { increment: number }> = {};
+  for (const [key, change] of Object.entries(changes)) {
+    const current = Number(row[key as keyof typeof row] ?? 0);
+    data[key] =
+      key === "knownCostFen"
+        ? change
+        : {
+            increment: Math.min(
+              clampInt4(change.increment),
+              2147483647 - current,
+            ),
+          };
+  }
+  await tx.turnTrace.update({ where: { id }, data });
 }
 
 function aggregateTurnTraceData(
@@ -658,18 +704,15 @@ async function finalizeStaleForTurn(
           status: "error",
           pricingStatus: "usage-unavailable",
           finishedAt: new Date(),
-          durationMs: Date.now() - g.startedAt.getTime(), // ★ 双时间戳补 durationMs
+          durationMs: clampDurationMs(Date.now() - g.startedAt.getTime()), // ★ 双时间戳补 durationMs
           errorMessage: "turn finished while generation still running",
           aggregatedAt: new Date(),
         },
       });
       if (updated.count === 1) {
-        await tx.turnTrace.update({
-          where: { id: turnTraceId },
-          data: {
-            generationCount: { increment: 1 },
-            usageMissingCount: { increment: 1 },
-          },
+        await incrementTrace(tx, turnTraceId, {
+          generationCount: { increment: 1 },
+          usageMissingCount: { increment: 1 },
         });
       }
     });
@@ -686,16 +729,13 @@ async function finalizeStaleForTurn(
         data: {
           status: "error",
           finishedAt: new Date(),
-          durationMs: Date.now() - t.startedAt.getTime(),
+          durationMs: clampDurationMs(Date.now() - t.startedAt.getTime()),
           errorMessage: "turn finished while tool still running",
           aggregatedAt: new Date(),
         },
       });
       if (updated.count === 1) {
-        await tx.turnTrace.update({
-          where: { id: turnTraceId },
-          data: { toolCount: { increment: 1 } },
-        });
+        await incrementTrace(tx, turnTraceId, { toolCount: { increment: 1 } });
       }
     });
   }
@@ -723,18 +763,15 @@ export async function cleanupStaleRunning(
               status: "error",
               pricingStatus: "usage-unavailable",
               finishedAt: new Date(),
-              durationMs: Date.now() - g.startedAt.getTime(),
+              durationMs: clampDurationMs(Date.now() - g.startedAt.getTime()),
               errorMessage: "stale running (worker restart cleanup)",
               aggregatedAt: new Date(),
             },
           });
           if (updated.count === 1 && g.turnTraceId) {
-            await tx.turnTrace.update({
-              where: { id: g.turnTraceId },
-              data: {
-                generationCount: { increment: 1 },
-                usageMissingCount: { increment: 1 },
-              },
+            await incrementTrace(tx, g.turnTraceId, {
+              generationCount: { increment: 1 },
+              usageMissingCount: { increment: 1 },
             });
           }
         }),
@@ -755,15 +792,14 @@ export async function cleanupStaleRunning(
             data: {
               status: "error",
               finishedAt: new Date(),
-              durationMs: Date.now() - t.startedAt.getTime(),
+              durationMs: clampDurationMs(Date.now() - t.startedAt.getTime()),
               errorMessage: "stale running (worker restart cleanup)",
               aggregatedAt: new Date(),
             },
           });
           if (updated.count === 1 && t.turnTraceId) {
-            await tx.turnTrace.update({
-              where: { id: t.turnTraceId },
-              data: { toolCount: { increment: 1 } },
+            await incrementTrace(tx, t.turnTraceId, {
+              toolCount: { increment: 1 },
             });
           }
         }),
@@ -783,7 +819,7 @@ export async function cleanupStaleRunning(
           data: {
             status: "error",
             finishedAt: new Date(),
-            durationMs: Date.now() - turn.startedAt.getTime(),
+            durationMs: clampDurationMs(Date.now() - turn.startedAt.getTime()),
             errorMessage: "stale running (worker restart cleanup)",
           },
         }),

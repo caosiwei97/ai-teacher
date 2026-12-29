@@ -101,7 +101,9 @@ export const assessMasteryTool: ToolDefinition = {
       };
     }
 
-    const uniqueEvidenceTypes = [...new Set(p.evidenceTypes)];
+    const uniqueEvidenceTypes = ctx.currentUserContent?.startsWith("[Interactive Response]")
+      ? ["choice"]
+      : [...new Set(p.evidenceTypes)];
     const hasSufficientMasteryEvidence = uniqueEvidenceTypes.length >= 2;
     const shouldMaster = p.score >= 80 && hasSufficientMasteryEvidence;
     const storedScore = p.score >= 80 && !hasSufficientMasteryEvidence ? 79 : p.score;
@@ -118,7 +120,7 @@ export const assessMasteryTool: ToolDefinition = {
       data: {
         masteryScore: storedScore,
         masteryEvidence: JSON.parse(JSON.stringify(masteryEvidence)),
-        reviewLog: JSON.parse(JSON.stringify({ ...p, masteryEvidence })),
+        reviewLog: JSON.parse(JSON.stringify({ ...p, evidenceTypes: uniqueEvidenceTypes, masteryEvidence })),
         status: shouldMaster ? "mastered" : "in_progress",
         masteredAt: shouldMaster ? new Date() : null,
       },
@@ -193,11 +195,11 @@ export const assessMasteryTool: ToolDefinition = {
         };
     }
 
-    return { success: true, ...p, masteryEvidence };
+    return { success: true, ...p, evidenceTypes: uniqueEvidenceTypes, masteryEvidence };
   },
-  promptSnippet: `**assessMastery 工具**：每 2-3 轮充分互动后调用，评估学习者对当前知识点的掌握程度。传入 conceptId、score(0-100)、evidenceTypes、rationale、strengths/gaps/misconceptions。掌握至少需要两类证据（choice/open_explanation/transfer/practice/active_recall/self_assessment_calibration），单个选择题不能直接 mastered。当分数 ≥ 80 且证据充分时系统会自动推进到下一个知识点并返回 instruction 字段，你需要按 instruction 执行自动过渡。`,
+  promptSnippet: `**assessMastery 工具**：自测后立即调用，评估学习者对当前知识点的掌握程度。传入 conceptId、score(0-100)、evidenceTypes、rationale、strengths/gaps/misconceptions。掌握至少需要两类证据（choice/open_explanation/transfer/practice/active_recall/self_assessment_calibration），单个选择题不能直接 mastered。当分数 ≥ 80 且证据充分时系统会自动推进到下一个知识点并返回 instruction 字段，你需要按 instruction 执行自动过渡。`,
   promptGuidelines: [
-    "不要每轮都调用——先进行 2-3 轮苏格拉底式追问，充分互动后再评估",
+    "自测只算 choice，前端未上传 explore 操作。继续追问解释或迁移问题，收到第二类真实证据后再评估",
     "分数要基于学生实际回答质量，不要给虚高分数",
     "不要只凭单选题或单类证据给 mastered；至少需要两类可追溯证据",
     "misconceptions 中的 resolved 字段标记该误解是否已在本轮对话中纠正",
