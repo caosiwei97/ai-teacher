@@ -9,7 +9,7 @@ export const askQuestionTool: ToolDefinition = {
     questions: z
       .array(
         z.object({
-          id: z.string().describe("题目唯一标识，如 d1"),
+          id: z.string().describe("背景固定 audience，语言固定 lang，定级题用 d1 等唯一 ID"),
           question: z.string().describe("题目内容"),
           title: z.string().describe("Tab 标题，如'核心定义'、'背景调查'"),
           options: z
@@ -23,7 +23,7 @@ export const askQuestionTool: ToolDefinition = {
             .describe("选项列表"),
         }),
       )
-      .min(1)
+      .min(3)
       .max(5)
       .describe("诊断题目列表"),
     nodeId: z.string().describe("固定为 'diagnosis'"),
@@ -51,11 +51,11 @@ export const askQuestionTool: ToolDefinition = {
 调用后系统会在你的回复文字**下方**自动渲染 Tab 选项卡。⚠️ 绝对不要在文字回复中重复列出题目内容或描述题目数量，只需简短引导即可（如"先来做几道题看看你的基础"）。`,
   promptGuidelines: [
     "新会话的第一条用户消息是学习主题，此时应立即调用 askQuestion",
-    "根据主题复杂度生成 3-5 个问题，简单主题 3 个，复杂主题 4-5 个",
+    "共 3-5 题。必问背景 audience，选项 a 前端开发、b 其他技术、c 非技术、d 不确定。语言偏好题固定 lang。两题不计分，至少留两道定级题，定级选项按 a/b/c/d 递增",
     "题目维度要多样：核心定义、前置知识、应用场景、常见误区、进阶概念",
     "每题的 title 字段用中文标注维度且必须唯一，不能有两道题使用相同的 title。如同一维度有多题，用具体子话题区分，如'前置知识：Python 基础'、'前置知识：异步编程'",
     "选项梯度要清晰：完全不了解 / 听说过但说不清 / 了解基本概念 / 能深入解释",
     "如果学习主题涉及编程但未指定具体语言（如'数据结构'、'设计模式'），加一道题询问用户偏好的编程语言，选项包含：Python / JavaScript / TypeScript / Java / C++ / 其他。如果主题已明确指定语言（如'JS 闭包'、'Python 装饰器'），则不要问语言偏好，后续教学直接使用主题指定的语言",
-    "收到诊断答案后，综合分析用户各维度水平（包括语言偏好）并自动开始教学",
+    "收到诊断答案后，只用定级题判断水平并自动开始教学",
   ],
 };

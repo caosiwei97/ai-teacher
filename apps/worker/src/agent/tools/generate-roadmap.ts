@@ -1,19 +1,40 @@
 import type { ToolDefinition } from "../types";
 import { z } from "zod";
-import { generateObject } from "ai";
+import { observedGenerateObject } from "@ai-teacher/shared/services/observed-llm";
 import { RoadmapOutput } from "@ai-teacher/shared";
 import { getFallbackModelIdentity } from "@ai-teacher/shared/services/provider-registry";
 
 // LLM 失败时的确定性降级路线（5 节点），保持业务行为不变
-function buildFallbackRoadmap(topic: string) {
+function buildFallbackRoadmap(subject: string) {
+  const topic = subject.slice(0, 20);
   return {
     title: topic,
     nodes: [
-      { index: 0, title: `${topic} 的整体框架`, description: `先建立 ${topic} 的整体地图。` },
-      { index: 1, title: `${topic} 的核心概念`, description: `拆开 ${topic} 的关键术语和基础概念。` },
-      { index: 2, title: `${topic} 的关键机制`, description: `理解 ${topic} 背后的运行逻辑。` },
-      { index: 3, title: `${topic} 的常见误区`, description: `聚焦 ${topic} 里最容易踩坑的地方。` },
-      { index: 4, title: `${topic} 的综合应用`, description: `把前面的知识串起来解决完整问题。` },
+      {
+        index: 0,
+        title: `${topic} 的整体框架`,
+        description: `先建立 ${topic} 的整体地图。`,
+      },
+      {
+        index: 1,
+        title: `${topic} 的核心概念`,
+        description: `拆开 ${topic} 的关键术语和基础概念。`,
+      },
+      {
+        index: 2,
+        title: `${topic} 的关键机制`,
+        description: `理解 ${topic} 背后的运行逻辑。`,
+      },
+      {
+        index: 3,
+        title: `${topic} 的常见误区`,
+        description: `聚焦 ${topic} 里最容易踩坑的地方。`,
+      },
+      {
+        index: 4,
+        title: `${topic} 的综合应用`,
+        description: `把前面的知识串起来解决完整问题。`,
+      },
     ],
   };
 }
@@ -25,7 +46,7 @@ const ROADMAP_SYSTEM_PROMPT = `你是一个教学设计专家。根据学习主�
 2. 节点按学习顺序排列，后面的依赖前面的
 3. 节点粒度适中：太粗无法评估，太细学习节奏被打断
 4. 最后一个节点应该是综合应用
-5. 生成 5-15 个节点
+5. 生成 5-15 个节点，标题不超过 30 字，描述不超过 100 字。第 0 节交代背景、核心问题与体系坐标。沿单一因果主线推进，每节从上一节尚未解决的问题出发，解释机制和边界，再引出下一节。
 6. 根据学习者水平调整起点和深度：
    - 初学者：从最基础的概念开始，节点更多更细
    - 中级：跳过基础概念，从核心机制开始
@@ -71,37 +92,25 @@ export const generateRoadmapTool: ToolDefinition = {
 诊断分析：${p.diagnosticSummary}
 ${p.startHint ? `起点建议：${p.startHint}` : ""}`;
 
-    const identity = getFallbackModelIdentity("deepseek-v4-flash");
-    const genHandle = ctx.obsCtx
-      ? await ctx.obsCtx.startGeneration({
-          phase: "roadmap",
-          provider: identity.provider,
-          modelId: identity.modelId,
-          mode: "object",
-        })
-      : undefined;
+    const identity =
+      process.env.MOCK_LLM !== "true" && ctx.modelIdentity
+        ? ctx.modelIdentity
+        : getFallbackModelIdentity("deepseek-v4-flash");
     let roadmap;
     try {
-      const result = await generateObject({
-        model: identity.model,
-        schema: RoadmapOutput,
-        system: ROADMAP_SYSTEM_PROMPT,
-        prompt: userPrompt,
-      });
-      if (genHandle && ctx.obsCtx) {
-        await ctx.obsCtx.finishGeneration(genHandle, {
-          usage: result.usage,
-          status: "success",
-        });
-      }
+      const result = await observedGenerateObject(
+        { identity, phase: "roadmap", obsCtx: ctx.obsCtx },
+        {
+          schema: RoadmapOutput,
+          abortSignal: ctx.abortSignal,
+          system: ROADMAP_SYSTEM_PROMPT,
+          prompt: userPrompt,
+        },
+      );
+
       roadmap = result.object;
     } catch (e) {
-      if (genHandle && ctx.obsCtx) {
-        await ctx.obsCtx.finishGeneration(genHandle, {
-          status: "error",
-          errorMessage: e instanceof Error ? e.message : String(e),
-        });
-      }
+      ctx.abortSignal?.throwIfAborted();
       console.error("[generateRoadmap] LLM failed, using fallback:", e);
       roadmap = buildFallbackRoadmap(p.topic);
     }
@@ -154,10 +163,11 @@ ${p.startHint ? `起点建议：${p.startHint}` : ""}`;
       };
     }
 
+    ctx.abortSignal?.throwIfAborted();
     const firstNodeStatus = "in_progress";
     await prisma.node.createMany({
       data: roadmap.nodes.map((node, i) => ({
-        index: node.index,
+        index: i,
         title: node.title,
         description: node.description,
         status: i === 0 ? firstNodeStatus : "not_started",
@@ -198,7 +208,7 @@ ${p.startHint ? `起点建议：${p.startHint}` : ""}`;
   promptGuidelines: [
     "必须在诊断摸底完成、分析完学习者水平后才能调用",
     "learnerLevel 要根据诊断答案的实际质量判断，不要默认给 beginner",
-    "诊断答案中多个选项都选了最高级 → advanced；选了中级 → intermediate；选了初级 → beginner",
+    "排除 audience 和 lang 后，定级题多个选项都选了最高级 → advanced；选了中级 → intermediate；选了初级 → beginner",
     "生成完成后立即停止本轮，不要输出过渡语；第一课由系统基于新路线图自动续接",
   ],
 };

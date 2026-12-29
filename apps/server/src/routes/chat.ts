@@ -111,7 +111,12 @@ export const chatRoute = new Hono()
 
     const session = await prisma.session.findUnique({
       where: { id: sessionId },
-      include: {
+      select: {
+        topic: true,
+        teachingMode: true,
+        activeMode: true,
+        userId: true,
+        llmConfigId: true,
         roadmap: {
           include: { nodes: { orderBy: { index: "asc" as const } } },
         },

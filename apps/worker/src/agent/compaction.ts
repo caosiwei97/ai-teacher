@@ -1,5 +1,8 @@
-import { generateObject } from "ai";
-import { StructuredSummarySchema, type StructuredSummary } from "@ai-teacher/shared";
+import { observedGenerateObject } from "@ai-teacher/shared/services/observed-llm";
+import {
+  StructuredSummarySchema,
+  type StructuredSummary,
+} from "@ai-teacher/shared";
 import type { ModelIdentity } from "@ai-teacher/shared/services/provider-registry";
 import type { SessionTraceContext } from "@ai-teacher/shared/services/observability";
 import type { AgentMessage } from "./agent-message";
@@ -41,34 +44,16 @@ export async function generateCompactSummary(
 ): Promise<StructuredSummary> {
   const conversation = formatMessagesForPrompt(messages);
 
-  const genHandle = obsCtx
-    ? await obsCtx.startGeneration({
-        phase: "compaction-async",
-        provider: identity.provider,
-        modelId: identity.modelId,
-        mode: "object",
-      })
-    : undefined;
-  try {
-    const { object, usage } = await generateObject({
-      model: identity.model,
+  const result = await observedGenerateObject(
+    { identity, phase: "compaction-async", obsCtx },
+    {
       schema: StructuredSummarySchema,
       system: COMPACT_SYSTEM,
       prompt: conversation,
-    });
-    if (genHandle && obsCtx) {
-      await obsCtx.finishGeneration(genHandle, { usage, status: "success" });
-    }
-    return object;
-  } catch (e) {
-    if (genHandle && obsCtx) {
-      await obsCtx.finishGeneration(genHandle, {
-        status: "error",
-        errorMessage: e instanceof Error ? e.message : String(e),
-      });
-    }
-    throw e;
-  }
+    },
+  );
+
+  return result.object;
 }
 
 export async function updateCompactSummary(
@@ -79,34 +64,16 @@ export async function updateCompactSummary(
 ): Promise<StructuredSummary> {
   const conversation = formatMessagesForPrompt(newMessages);
 
-  const genHandle = obsCtx
-    ? await obsCtx.startGeneration({
-        phase: "compaction-async",
-        provider: identity.provider,
-        modelId: identity.modelId,
-        mode: "object",
-      })
-    : undefined;
-  try {
-    const { object, usage } = await generateObject({
-      model: identity.model,
+  const result = await observedGenerateObject(
+    { identity, phase: "compaction-async", obsCtx },
+    {
       schema: StructuredSummarySchema,
       system: UPDATE_SYSTEM,
       prompt: `已有摘要：\n${JSON.stringify(existingSummary, null, 2)}\n\n新对话：\n${conversation}`,
-    });
-    if (genHandle && obsCtx) {
-      await obsCtx.finishGeneration(genHandle, { usage, status: "success" });
-    }
-    return object;
-  } catch (e) {
-    if (genHandle && obsCtx) {
-      await obsCtx.finishGeneration(genHandle, {
-        status: "error",
-        errorMessage: e instanceof Error ? e.message : String(e),
-      });
-    }
-    throw e;
-  }
+    },
+  );
+
+  return result.object;
 }
 
 export function formatSummaryAsContext(summary: StructuredSummary): string {

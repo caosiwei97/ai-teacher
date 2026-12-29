@@ -1,7 +1,17 @@
-import { streamText, stepCountIs, tool as aiTool, type LanguageModel } from "ai";
+import {
+  streamText,
+  stepCountIs,
+  tool as aiTool,
+  type LanguageModel,
+} from "ai";
 import type { Tool } from "ai";
 import { z } from "zod";
-import type { ToolDefinition, SubagentDefinition, AgentResult, ToolExecutionContext } from "../types";
+import type {
+  ToolDefinition,
+  SubagentDefinition,
+  AgentResult,
+  ToolExecutionContext,
+} from "../types";
 import { getFallbackProvider } from "@ai-teacher/shared/services/provider-registry";
 
 export function createDelegateTaskTool(
@@ -35,7 +45,8 @@ export function createDelegateTaskTool(
         };
       }
 
-      const subModelId = agentDef.model ?? ctx.modelId;
+      const subModelId =
+        ctx.modelIdentity?.modelId ?? agentDef.model ?? ctx.modelId;
       const subProvider = ctx.provider;
 
       // 子 Agent 生成埋点（phase=delegate-task，复用 ctx.obsCtx）
@@ -59,10 +70,9 @@ export function createDelegateTaskTool(
       for (const toolName of agentDef.tools) {
         const def = toolLookup.get(toolName);
         if (def) {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           subTools[toolName] = aiTool({
             description: def.description,
-            inputSchema: def.inputSchema as any,
+            inputSchema: def.inputSchema as z.ZodType<Record<string, unknown>>,
             execute: async (
               toolParams: Record<string, unknown>,
               options?: { toolCallId?: string },
@@ -75,16 +85,20 @@ export function createDelegateTaskTool(
                   })
                 : undefined;
               try {
+                subToolCtx.abortSignal?.throwIfAborted();
                 const toolResult = await def.execute(toolParams, subToolCtx);
                 if (toolHandle && ctx.obsCtx) {
-                  await ctx.obsCtx.finishTool(toolHandle, { status: "success" });
+                  await ctx.obsCtx.finishTool(toolHandle, {
+                    status: "success",
+                  });
                 }
                 return toolResult;
               } catch (err) {
                 if (toolHandle && ctx.obsCtx) {
                   await ctx.obsCtx.finishTool(toolHandle, {
                     status: "error",
-                    errorMessage: err instanceof Error ? err.message : String(err),
+                    errorMessage:
+                      err instanceof Error ? err.message : String(err),
                   });
                 }
                 throw err;
@@ -95,9 +109,12 @@ export function createDelegateTaskTool(
       }
 
       try {
-        const model = (providerFn ?? getFallbackProvider())(subModelId);
+        const model =
+          ctx.modelIdentity?.model ??
+          (providerFn ?? getFallbackProvider())(subModelId);
         const result = streamText({
           model,
+          abortSignal: ctx.abortSignal,
           system: agentDef.systemPrompt,
           prompt: p.task,
           tools: subTools,

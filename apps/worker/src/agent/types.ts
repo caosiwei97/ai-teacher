@@ -1,5 +1,8 @@
 import type { z } from "zod";
-import type { LogicalProvider } from "@ai-teacher/shared/services/provider-registry";
+import type {
+  LogicalProvider,
+  ModelIdentity,
+} from "@ai-teacher/shared/services/provider-registry";
 import type { TurnTraceContext } from "@ai-teacher/shared/services/observability";
 
 export interface ToolExecutionContext {
@@ -7,6 +10,9 @@ export interface ToolExecutionContext {
   sessionId: string;
   userId: string;
   obsCtx?: TurnTraceContext;
+  interviewId?: string;
+  modelIdentity?: ModelIdentity;
+  abortSignal?: AbortSignal;
   currentGenerationId?: string;
   provider: LogicalProvider;
   modelId: string;

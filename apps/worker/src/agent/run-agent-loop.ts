@@ -1,8 +1,15 @@
 import {
+  observeGeneration,
+  waitForModel,
+  observedGenerateText,
+} from "@ai-teacher/shared/services/observed-llm";
+import { publishToolSideEffects } from "./tool-side-effects";
+import { bindNode, type TurnEntry } from "./turn-ui";
+import type { UIBlock } from "@ai-teacher/shared";
+
+import {
   streamText,
-  generateText,
   stepCountIs,
-  type LanguageModel,
   type LanguageModelUsage,
   type ModelMessage,
   type Tool,
@@ -12,7 +19,7 @@ import {
   getModelContextWindow,
   SSEEventType,
 } from "@ai-teacher/shared";
-import type { LogicalProvider } from "@ai-teacher/shared/services/provider-registry";
+import type { ModelIdentity } from "@ai-teacher/shared/services/provider-registry";
 import type { TurnTraceContext } from "@ai-teacher/shared/services/observability";
 import { StreamingBlockParser } from "../streaming/block-parser";
 import { LoopDetector } from "./loop-detector";
@@ -24,7 +31,7 @@ import {
 import type { ToolExecutionContext } from "./types";
 
 export interface AgentLoopOptions {
-  model: LanguageModel;
+  identity: ModelIdentity;
   system: string;
   messages: ModelMessage[];
   tools: Record<string, Tool>;
@@ -35,32 +42,34 @@ export interface AgentLoopOptions {
   maxSteps?: number;
   timeoutMs?: number;
   abortSignal?: AbortSignal;
-  fallbackModel?: LanguageModel;
-  fallbackProviderModel?: { model: LanguageModel };
-  // 可观测埋点
+  fallback?: ModelIdentity;
+  stopTools?: readonly string[];
   obsCtx?: TurnTraceContext;
   toolCtx?: ToolExecutionContext;
-  provider?: LogicalProvider;
-  modelId?: string;
-  fallbackProvider?: LogicalProvider;
-  fallbackModelId?: string;
 }
 
 export interface AgentLoopResult {
   assistantText: string;
-  toolResults: Array<{ toolName: string; result: unknown }>;
+  toolResults: TurnEntry[];
+  streamedBlockCount?: number;
   steps: number;
-  stopReason: "no-tool-call" | "max-steps" | "timeout" | "aborted";
+  stopReason:
+    | "aborted"
+    | "circuit-broken"
+    | "timeout"
+    | "no-tool-call"
+    | "stop-tool"
+    | "max-steps";
 }
+export type StepOutcome =
+  | { kind: "next"; messages: ModelMessage[] }
+  | { kind: "stop"; reason: AgentLoopResult["stopReason"] };
 
 function createUsageSSEEvent(
   usage: LanguageModelUsage,
-  model: LanguageModel,
+  { modelId, provider }: ModelIdentity,
   estimatedBreakdown: ReturnType<typeof estimatePromptBreakdown>,
 ): string {
-  const modelId = typeof model === "string" ? model : model.modelId;
-  const provider = typeof model === "string" ? undefined : model.provider;
-
   return createSSEEvent(SSEEventType.Usage, {
     data: {
       usage,
@@ -75,636 +84,402 @@ function createUsageSSEEvent(
   });
 }
 
+class ModelFailure extends Error {
+  constructor(cause: unknown) {
+    super(cause instanceof Error ? cause.message : String(cause), { cause });
+  }
+}
+
 export async function runAgentLoop(
   opts: AgentLoopOptions,
 ): Promise<AgentLoopResult> {
   const {
-    model,
+    identity,
     system,
-    messages,
-    tools,
     publisher,
     channel,
+    obsCtx,
+    toolCtx,
     maxSteps = 7,
-    timeoutMs = 120_000,
+    timeoutMs = 120000,
+    stopTools = ["askQuestion", "generateRoadmap"],
   } = opts;
-  const promptTools =
-    opts.promptTools ??
-    Object.entries(tools).map(([name, tool]) => ({
-      name,
-      description: tool.description,
-    }));
-
-  let currentMessages: ModelMessage[] = [...messages];
-  let assistantText = "";
-  const allToolResults: Array<{ toolName: string; result: unknown }> = [];
-  let step = 0;
-  let stopReason: AgentLoopResult["stopReason"] = "no-tool-call";
-  const loopDetector = new LoopDetector();
-
-  const deadline = Date.now() + timeoutMs;
-
-  for (step = 0; step < maxSteps; step++) {
-    if (opts.abortSignal?.aborted) {
-      stopReason = "aborted";
-      break;
+  const messages = [...opts.messages];
+  const detector = new LoopDetector();
+  const controller = new AbortController();
+  const signal = controller.signal;
+  let circuitBroken = false;
+  const abort = () => controller.abort();
+  opts.abortSignal?.addEventListener("abort", abort, { once: true });
+  if (opts.abortSignal?.aborted) abort();
+  const timer = setTimeout(abort, timeoutMs);
+  if (timeoutMs <= 0) abort();
+  const originalSignal = toolCtx?.abortSignal;
+  if (toolCtx) toolCtx.abortSignal = signal;
+  const turn: AgentLoopResult = {
+    assistantText: "",
+    steps: 0,
+    stopReason: "max-steps",
+    toolResults: [],
+  };
+  const send = (type: SSEEventType, data: unknown) =>
+    publisher.publish(channel, createSSEEvent(type, { data }));
+  let streaming = false,
+    blockIndex = 0,
+    streamOffset = 0;
+  let deferBlocks = false;
+  async function delta(block: UIBlock) {
+    // 评分与渲染可能并行。模式处理器确认落库分数后，按原顺序发出评分卡和后续块。
+    if (block.type === "interviewScore") deferBlocks = true;
+    if (deferBlocks) return;
+    if (!streaming) {
+      await send(SSEEventType.UiStreamStart, {});
+      streaming = true;
     }
-    if (Date.now() > deadline) {
-      stopReason = "timeout";
-      break;
-    }
+    await send(SSEEventType.UiBlockDelta, {
+      block: bindNode(block, opts.currentNodeId),
+      index: blockIndex++,
+    });
+  }
+  async function streamTextBlock(end = turn.assistantText.length) {
+    const content = turn.assistantText.slice(streamOffset, end);
+    if (content.trim()) await delta({ type: "text", content });
+    streamOffset = Math.max(end, streamOffset);
+  }
+  function interrupted() {
+    if (opts.abortSignal?.aborted) return "aborted";
+    if (circuitBroken) return "circuit-broken";
+    if (signal.aborted) return "timeout";
+  }
 
-    const stepT0 = Date.now();
-    await publisher.publish(
-      channel,
-      createSSEEvent(SSEEventType.StepStart, { step, total: maxSteps, t0: stepT0 }),
-    );
-
-    let stepText = "";
-    let stepHasToolCall = false;
-    const stepToolResults: Array<{ toolName: string; result: unknown }> = [];
-    let nextMessages: ModelMessage[] | null = null;
-    let circuitBroken = false;
+  async function runStep(step: number): Promise<StepOutcome> {
     const estimatedBreakdown = estimatePromptBreakdown({
       system,
-      messages: currentMessages,
-      tools: promptTools,
+      messages,
+      tools:
+        opts.promptTools ??
+        Object.entries(opts.tools).map(([name, t]) => ({
+          name,
+          description: t.description,
+        })),
     });
-
-    const genHandle =
-      opts.obsCtx && opts.provider && opts.modelId
-        ? await opts.obsCtx.startGeneration({
-            phase: "agent-loop",
-            provider: opts.provider,
-            modelId: opts.modelId,
-            mode: "stream",
-            stepIndex: step,
-          })
-        : undefined;
-    if (genHandle && opts.toolCtx) {
-      opts.toolCtx.currentGenerationId = genHandle.generationId;
-    }
-
-    const result = streamText({
-      model,
-      system,
-      messages: currentMessages,
-      tools,
-      stopWhen: stepCountIs(1),
-      abortSignal: opts.abortSignal,
-      onFinish: async ({ totalUsage }) => {
-        if (totalUsage) {
-          await publisher.publish(
-            channel,
-            createUsageSSEEvent(totalUsage, model, estimatedBreakdown),
-          );
-        }
-        if (genHandle && opts.obsCtx) {
-          await opts.obsCtx.finishGeneration(genHandle, {
-            usage: totalUsage,
-            status: opts.abortSignal?.aborted ? "aborted" : "success",
-            estimatedBreakdown,
-          });
-        }
-      },
-    });
-
-    try {
-      let blockParser: StreamingBlockParser | null = null;
-      let streamingToolName: string | null = null;
-      const annotateBlock = (block: unknown) => {
-        if (
-          opts.currentNodeId &&
-          block &&
-          typeof block === "object" &&
-          (block as { type?: unknown }).type === "interactive" &&
-          !(block as { nodeId?: unknown }).nodeId
-        ) {
-          return { ...block, nodeId: opts.currentNodeId };
-        }
-        return block;
-      };
-
-      for await (const event of result.fullStream) {
-        if (opts.abortSignal?.aborted) {
-          stopReason = "aborted";
-          break;
-        }
-        if (Date.now() > deadline) {
-          stopReason = "timeout";
-          break;
-        }
-
-        const eventType = event.type as string;
-
-        if (eventType === "reasoning-delta" && "text" in event) {
-          const delta = (event as { text: string }).text;
-          await publisher.publish(
-            channel,
-            createSSEEvent(SSEEventType.ReasoningDelta, { step, text: delta }),
-          );
-        } else if (eventType === "text-delta" && "text" in event) {
-          const text = (event as { text: string }).text;
-          stepText += text;
-          await publisher.publish(
-            channel,
-            createSSEEvent(SSEEventType.TextDelta, { content: text }),
-          );
-        } else if (eventType === "tool-input-start" && "toolName" in event) {
-          const toolName = (event as { toolName: string }).toolName;
-          if (toolName === "renderUI") {
-            streamingToolName = toolName;
-            blockParser = new StreamingBlockParser({
-              onBlock: async (block, index) => {
-                await publisher.publish(
-                  channel,
-                  createSSEEvent(SSEEventType.UiBlockDelta, {
-                    data: { block: annotateBlock(block), index },
-                  }),
-                );
-              },
-            });
-            await publisher.publish(
-              channel,
-              createSSEEvent(SSEEventType.UiStreamStart, { data: {} }),
-            );
-          }
-        } else if (
-          eventType === "tool-input-delta" &&
-          "inputTextDelta" in event
-        ) {
-          if (streamingToolName === "renderUI" && blockParser) {
-            blockParser.feed(
-              (event as { inputTextDelta: string }).inputTextDelta,
-            );
-          }
-        } else if (
-          eventType === "tool-input-available" ||
-          eventType === "tool-input-end"
-        ) {
-          if (blockParser) {
-            blockParser.flush();
-            blockParser = null;
-            streamingToolName = null;
-          }
-        } else if (eventType === "tool-call" && "toolName" in event) {
-          stepHasToolCall = true;
-          const tcEvent = event as { toolName: string; input: unknown };
-          const detection = loopDetector.check({
-            toolName: tcEvent.toolName,
-            args: (tcEvent.input as Record<string, unknown>) ?? {},
-          });
-          if (detection) {
-            if (loopDetector.shouldCircuitBreak()) {
-              await publisher.publish(
-                channel,
-                createSSEEvent(SSEEventType.Error, {
-                  data: { message: `检测到循环调用（${detection.toolName}），已停止。请换个方式提问。` },
-                }),
-              );
-              stopReason = "aborted";
-              circuitBroken = true;
-              break;
-            }
-            loopDetector.recordCorrection();
-            await publisher.publish(
-              channel,
-              createSSEEvent(SSEEventType.LoopWarning, {
-                type: detection.type,
-                toolName: detection.toolName,
-                step,
-              }),
-            );
-            currentMessages.push({
-              role: "system",
-              content: `你连续重复调用了 ${detection.toolName}，请换思路或直接用已有信息回答。`,
-            });
-          }
-          await publisher.publish(
-            channel,
-            createSSEEvent(SSEEventType.ToolCall, {
-              data: {
-                toolName: tcEvent.toolName,
-                input: tcEvent.input,
-              },
-            }),
-          );
-        } else if (eventType === "tool-result" && "toolName" in event) {
-          const toolEvent = event as unknown as {
-            toolName: string;
-            output: unknown;
-          };
-          stepToolResults.push({
-            toolName: toolEvent.toolName,
-            result: toolEvent.output,
-          });
-          await publisher.publish(
-            channel,
-            createSSEEvent(SSEEventType.ToolResult, {
-              data: { toolName: toolEvent.toolName, result: toolEvent.output },
-            }),
-          );
-          await publishToolSideEffects(publisher, channel, toolEvent);
-        } else if (eventType === "error" && "error" in event) {
-          throw (event as { error: unknown }).error;
-        }
-      }
-
-      const response = await result.response;
-      const sanitized = JSON.parse(
-        JSON.stringify(response.messages),
-      ) as ModelMessage[];
-      nextMessages = sanitized;
-    } catch (err) {
-      // 流式失败：若 onFinish 未触发则补写终态（idempotent：aggregatedAt 守卫防重复）
-      if (genHandle && opts.obsCtx) {
-        const isAborted = opts.abortSignal?.aborted;
-        await opts.obsCtx.finishGeneration(genHandle, {
-          status: isAborted ? "aborted" : "error",
-          errorMessage: err instanceof Error ? err.message : String(err),
-          estimatedBreakdown,
-        });
-      }
-      const failover = await degradeStep({
-        err,
-        step,
-        system,
-        messages: currentMessages,
-        tools,
-        promptTools,
-        publisher,
-        channel,
-        mainModel: model,
-        fallbackModel: opts.fallbackModel,
-        fallbackProviderModel: opts.fallbackProviderModel,
-        abortSignal: opts.abortSignal,
-        obsCtx: opts.obsCtx,
-        toolCtx: opts.toolCtx,
-        provider: opts.provider,
-        modelId: opts.modelId,
-        fallbackProvider: opts.fallbackProvider,
-        fallbackModelId: opts.fallbackModelId,
-        estimatedBreakdown,
-      });
-      stepText = failover.text;
-      stepHasToolCall = failover.hasToolCall;
-      stepToolResults.push(...failover.toolResults);
-      nextMessages = failover.responseMessages;
-    } finally {
-      if (opts.toolCtx) {
-        opts.toolCtx.currentGenerationId = undefined;
-      }
-    }
-
-    assistantText += stepText;
-    allToolResults.push(...stepToolResults);
-
-    await publisher.publish(
-      channel,
-      createSSEEvent(SSEEventType.StepEnd, { step, durationMs: Date.now() - stepT0 }),
-    );
-
-    if (circuitBroken) {
-      break;
-    }
-
-    if (opts.abortSignal?.aborted) {
-      stopReason = "aborted";
-      break;
-    }
-
-    if (!stepHasToolCall) {
-      stopReason = "no-tool-call";
-      break;
-    }
-
-    if (
-      stepToolResults.some(
-        (r) => r.toolName === "askQuestion" || r.toolName === "generateRoadmap",
-      )
-    ) {
-      break;
-    }
-
-    if (step === maxSteps - 1) {
-      stopReason = "max-steps";
-      break;
-    }
-
-    if (nextMessages) {
-      const sanitized = JSON.parse(
-        JSON.stringify(nextMessages),
-      ) as ModelMessage[];
-      currentMessages = [...currentMessages, ...sanitized];
-    }
-  }
-
-  return {
-    assistantText,
-    toolResults: allToolResults,
-    steps: step + 1,
-    stopReason,
-  };
-}
-
-interface DegradedStep {
-  text: string;
-  hasToolCall: boolean;
-  toolResults: Array<{ toolName: string; result: unknown }>;
-  responseMessages: ModelMessage[] | null;
-}
-
-async function degradeStep(opts: {
-  err: unknown;
-  step: number;
-  system: string;
-  messages: ModelMessage[];
-  tools: Record<string, Tool>;
-  promptTools: PromptToolDescriptor[];
-  publisher: { publish: (channel: string, message: string) => Promise<number> };
-  channel: string;
-  mainModel: LanguageModel;
-  fallbackModel?: LanguageModel;
-  fallbackProviderModel?: { model: LanguageModel };
-  abortSignal?: AbortSignal;
-  obsCtx?: TurnTraceContext;
-  toolCtx?: ToolExecutionContext;
-  provider?: LogicalProvider;
-  modelId?: string;
-  fallbackProvider?: LogicalProvider;
-  fallbackModelId?: string;
-  estimatedBreakdown: ReturnType<typeof estimatePromptBreakdown>;
-}): Promise<DegradedStep> {
-  const { err } = opts;
-  const reason = err instanceof Error ? err.message : String(err);
-  const { publisher, channel, step, estimatedBreakdown } = opts;
-
-  // ① 非流式 generateText（主 model）
-  const mainGenHandle =
-    opts.obsCtx && opts.provider && opts.modelId
-      ? await opts.obsCtx.startGeneration({
-          phase: "agent-loop-fallback",
-          provider: opts.provider,
-          modelId: opts.modelId,
-          mode: "generate",
-          stepIndex: step,
-        })
-      : undefined;
-  try {
-    await publisher.publish(
-      channel,
-      createSSEEvent(SSEEventType.Failover, {
-        from: "stream",
-        to: "non-stream",
-        reason,
-        step,
-      }),
-    );
-    const gen = await generateText({
-      model: opts.mainModel,
-      system: opts.system,
-      messages: opts.messages,
-      tools: opts.tools,
-      stopWhen: stepCountIs(1),
-      abortSignal: opts.abortSignal,
-    });
-    if (mainGenHandle && opts.obsCtx) {
-      await opts.obsCtx.finishGeneration(mainGenHandle, {
-        usage: gen.usage,
-        status: opts.abortSignal?.aborted ? "aborted" : "success",
-        estimatedBreakdown,
-      });
-    }
-    if (gen.text) {
+    const calls = new Set<string>();
+    const corrections: ModelMessage[] = [];
+    let committed = false;
+    let publishFailure: Error | undefined;
+    const emitText = async (content: string) => {
+      turn.assistantText += content;
       await publisher.publish(
         channel,
-        createSSEEvent(SSEEventType.TextDelta, { content: gen.text }),
+        createSSEEvent(SSEEventType.TextDelta, { content }),
       );
-    }
-    if (gen.usage) {
-      await publisher.publish(
-        channel,
-        createUsageSSEEvent(gen.usage, opts.mainModel, estimatedBreakdown),
-      );
-    }
-    const toolResults = gen.toolResults.map((tr) => ({
-      toolName: tr.toolName,
-      result: tr.output,
-    }));
-    for (const tr of gen.toolResults) {
-      const toolEvent = { toolName: tr.toolName, output: tr.output };
-      await publisher.publish(
-        channel,
-        createSSEEvent(SSEEventType.ToolCall, {
-          data: { toolName: tr.toolName, input: tr.input },
-        }),
-      );
-      await publisher.publish(
-        channel,
-        createSSEEvent(SSEEventType.ToolResult, {
-          data: { toolName: tr.toolName, result: tr.output },
-        }),
-      );
-      await publishToolSideEffects(publisher, channel, toolEvent);
-    }
-    return {
-      text: gen.text,
-      hasToolCall: gen.toolCalls.length > 0,
-      toolResults,
-      responseMessages: JSON.parse(
-        JSON.stringify(gen.response.messages),
-      ) as ModelMessage[],
     };
-  } catch (mainErr) {
-    if (mainGenHandle && opts.obsCtx) {
-      await opts.obsCtx.finishGeneration(mainGenHandle, {
-        status: opts.abortSignal?.aborted ? "aborted" : "error",
-        errorMessage: mainErr instanceof Error ? mainErr.message : String(mainErr),
-        estimatedBreakdown,
+    const parsed = new Map<string, number>();
+    const renderOffsets = new Map<string, number>();
+    async function record(toolName: string, output: unknown, id: string) {
+      turn.toolResults.push({
+        toolName,
+        result: output,
+        textOffset: renderOffsets.get(id) ?? turn.assistantText.length,
       });
+      await send(SSEEventType.ToolResult, { toolName, result: output });
+      if (toolName === "renderUI") {
+        const blocks = (output as { uiBlocks?: UIBlock[] })?.uiBlocks ?? [];
+        if (blocks.length && !parsed.has(id))
+          await streamTextBlock(renderOffsets.get(id));
+        for (const block of blocks.slice(parsed.get(id) ?? 0))
+          await delta(block);
+      }
+      await publishToolSideEffects(publisher, channel, { toolName, output });
     }
-    // 非流式也失败，继续降级到 fallback model
-  }
 
-  // ② fallback model（非流式 generateText）
-  const fallbackModel =
-    opts.fallbackModel ?? opts.fallbackProviderModel?.model;
-  if (fallbackModel) {
-    // 切换 toolCtx 的 generation 归属到 fallback 生成
-    const fbGenHandle =
-      opts.obsCtx && opts.fallbackProvider && opts.fallbackModelId
-        ? await opts.obsCtx.startGeneration({
-            phase: "agent-loop-fallback",
-            provider: opts.fallbackProvider,
-            modelId: opts.fallbackModelId,
-            mode: "generate",
-            stepIndex: step,
-          })
-        : undefined;
-    const prevGenId = opts.toolCtx?.currentGenerationId;
-    if (fbGenHandle && opts.toolCtx) {
-      opts.toolCtx.currentGenerationId = fbGenHandle.generationId;
-    }
-    try {
-      await publisher.publish(
-        channel,
-        createSSEEvent(SSEEventType.Failover, {
-          from: "non-stream",
-          to: "fallback-model",
-          reason,
-          step,
-        }),
-      );
-      const gen = await generateText({
-        model: fallbackModel,
-        system: opts.system,
-        messages: opts.messages,
-        tools: opts.tools,
-        stopWhen: stepCountIs(1),
-        abortSignal: opts.abortSignal,
-      });
-      if (fbGenHandle && opts.obsCtx) {
-        await opts.obsCtx.finishGeneration(fbGenHandle, {
-          usage: gen.usage,
-          status: opts.abortSignal?.aborted ? "aborted" : "success",
-          estimatedBreakdown,
-        });
+    async function attempt(target: ModelIdentity, stream: boolean) {
+      // SDK 可在消费者读到 tool-call 前执行工具。关闭旧尝试后，迟到的回调也不能启动工具。
+      let active = true;
+      const tools: Record<string, Tool> = {};
+      for (const [toolName, def] of Object.entries(opts.tools)) {
+        const execute = def.execute;
+        if (!execute) {
+          tools[toolName] = def;
+          continue;
+        }
+        tools[toolName] = {
+          ...def,
+          execute: async (input, options) => {
+            signal.throwIfAborted();
+            if (!active) throw new Error("生成已结束");
+            committed = true;
+            const detection = detector.check({ toolName, args: input ?? {} });
+            if (detection) {
+              if (detector.shouldCircuitBreak()) {
+                circuitBroken = true;
+                abort();
+                signal.throwIfAborted();
+              }
+              detector.recordCorrection();
+              try {
+                await send(SSEEventType.LoopWarning, { ...detection, step });
+              } catch (error) {
+                publishFailure = new Error("循环警告发布失败", {
+                  cause: error,
+                });
+                throw publishFailure;
+              }
+              corrections.push({
+                role: "system",
+                content: `重复调用了 ${toolName}，请换思路或用已有信息回答。`,
+              });
+              return {
+                success: false,
+                error: "重复调用已拦截，请调整参数或直接回答",
+              };
+            }
+            return execute(input, options);
+          },
+        };
       }
-      if (gen.text) {
-        await publisher.publish(
-          channel,
-          createSSEEvent(SSEEventType.TextDelta, { content: gen.text }),
-        );
-      }
-      if (gen.usage) {
-        await publisher.publish(
-          channel,
-          createUsageSSEEvent(gen.usage, fallbackModel, estimatedBreakdown),
-        );
-      }
-      const toolResults = gen.toolResults.map((tr) => ({
-        toolName: tr.toolName,
-        result: tr.output,
-      }));
-      for (const tr of gen.toolResults) {
-        const toolEvent = { toolName: tr.toolName, output: tr.output };
-        await publisher.publish(
-          channel,
-          createSSEEvent(SSEEventType.ToolCall, {
-            data: { toolName: tr.toolName, input: tr.input },
-          }),
-        );
-        await publisher.publish(
-          channel,
-          createSSEEvent(SSEEventType.ToolResult, {
-            data: { toolName: tr.toolName, result: tr.output },
-          }),
-        );
-        await publishToolSideEffects(publisher, channel, toolEvent);
-      }
-      return {
-        text: gen.text,
-        hasToolCall: gen.toolCalls.length > 0,
-        toolResults,
-        responseMessages: JSON.parse(
-          JSON.stringify(gen.response.messages),
-        ) as ModelMessage[],
+      const options = {
+        system,
+        messages,
+        tools,
+        abortSignal: signal,
+        maxRetries: 0,
       };
-    } catch (fbErr) {
-      if (fbGenHandle && opts.obsCtx) {
-        await opts.obsCtx.finishGeneration(fbGenHandle, {
-          status: opts.abortSignal?.aborted ? "aborted" : "error",
-          errorMessage: fbErr instanceof Error ? fbErr.message : String(fbErr),
-          estimatedBreakdown,
+      const trace = {
+        identity: target,
+        obsCtx,
+        toolCtx,
+        stepIndex: step,
+        estimatedBreakdown,
+      };
+      try {
+        if (!stream) {
+          const gen = await observedGenerateText(
+            { ...trace, phase: "agent-loop-fallback" },
+            options,
+          ).catch((error) => {
+            throw new ModelFailure(error);
+          });
+          committed = true;
+          if (publishFailure) throw publishFailure;
+          signal.throwIfAborted();
+          if (gen.text) await emitText(gen.text);
+          for (const tc of gen.toolCalls) {
+            calls.add(tc.toolName);
+            await send(SSEEventType.ToolCall, {
+              toolName: tc.toolName,
+              input: tc.input,
+            });
+          }
+          for (const tr of gen.toolResults)
+            await record(tr.toolName, tr.output, tr.toolCallId);
+          if (gen.usage)
+            await publisher.publish(
+              channel,
+              createUsageSSEEvent(gen.usage, target, estimatedBreakdown),
+            );
+          return gen.response.messages;
+        }
+
+        const response = await observeGeneration(
+          { ...trace, phase: "agent-loop" },
+          "stream",
+          signal,
+          async () => {
+            const parsers = new Map<string, StreamingBlockParser>();
+            const pending: UIBlock[] = [];
+            let result;
+            try {
+              result = streamText({
+                ...options,
+                model: target.model,
+                stopWhen: stepCountIs(1),
+                onError: () => {},
+              });
+            } catch (error) {
+              throw new ModelFailure(error);
+            }
+            const iterator = result.fullStream[Symbol.asyncIterator]();
+            // 部分提供方在收到取消后仍不结束读取，不能继续等待下一个分片。
+            try {
+              while (true) {
+                signal.throwIfAborted();
+                const part = await waitForModel(iterator.next(), signal).catch(
+                  (error) => {
+                    throw new ModelFailure(error);
+                  },
+                );
+                if (part.done) break;
+                const event = part.value;
+                if (publishFailure) throw publishFailure;
+                signal.throwIfAborted();
+                if (event.type === "error") throw new ModelFailure(event.error);
+                if (event.type === "abort") {
+                  abort();
+                  signal.throwIfAborted();
+                }
+                // SDK 在请求发出前生成这两个事件，此时模型还没有输出。
+                if (event.type === "start" || event.type === "start-step")
+                  continue;
+                committed = true;
+                switch (event.type) {
+                  case "text-delta":
+                    await emitText(event.text);
+                    break;
+                  case "reasoning-delta":
+                    await send(SSEEventType.ReasoningDelta, {
+                      step,
+                      text: event.text,
+                    });
+                    break;
+                  case "tool-input-start":
+                    if (event.toolName === "renderUI") {
+                      renderOffsets.set(event.id, turn.assistantText.length);
+                      await streamTextBlock();
+                      parsers.set(
+                        event.id,
+                        new StreamingBlockParser({
+                          onBlock: (block) => pending.push(block),
+                        }),
+                      );
+                    }
+                    break;
+                  case "tool-input-delta":
+                  case "tool-input-end": {
+                    const parser = parsers.get(event.id);
+                    if (!parser) break;
+                    if (event.type === "tool-input-delta")
+                      parser.feed(event.delta);
+                    else {
+                      parser.flush();
+                      parsers.delete(event.id);
+                    }
+                    for (const block of pending.splice(0)) {
+                      await delta(block);
+                      parsed.set(event.id, (parsed.get(event.id) ?? 0) + 1);
+                    }
+                    break;
+                  }
+                  case "tool-call":
+                    if (
+                      event.toolName === "renderUI" &&
+                      !renderOffsets.has(event.toolCallId)
+                    ) {
+                      renderOffsets.set(
+                        event.toolCallId,
+                        turn.assistantText.length,
+                      );
+                    }
+                    calls.add(event.toolName);
+                    await send(SSEEventType.ToolCall, {
+                      toolName: event.toolName,
+                      input: event.input,
+                    });
+                    break;
+                  case "tool-result":
+                    await record(
+                      event.toolName,
+                      event.output,
+                      event.toolCallId,
+                    );
+                    break;
+                }
+              }
+              signal.throwIfAborted();
+              const response = await waitForModel(result.response, signal);
+              return {
+                messages: response.messages,
+                usage: await waitForModel(result.totalUsage, signal),
+              };
+            } finally {
+              void iterator.return?.().catch(() => {});
+            }
+          },
+        );
+        if (response.usage)
+          await publisher.publish(
+            channel,
+            createUsageSSEEvent(response.usage, target, estimatedBreakdown),
+          );
+        return response.messages;
+      } finally {
+        active = false;
+      }
+    }
+
+    const targets = [
+      identity,
+      identity,
+      ...(opts.fallback ? [opts.fallback] : []),
+    ];
+    let next: ModelMessage[] = [];
+    for (const [index, target] of targets.entries()) {
+      try {
+        next = await attempt(target, index === 0);
+        break;
+      } catch (error) {
+        if (publishFailure) throw publishFailure;
+        if (
+          signal.aborted &&
+          (error === signal.reason || error instanceof ModelFailure)
+        )
+          break;
+        if (
+          !(error instanceof ModelFailure) ||
+          committed ||
+          index === targets.length - 1
+        )
+          throw error;
+        await send(SSEEventType.Failover, {
+          step,
+          from: index ? "non-stream" : "stream",
+          to: index ? "fallback-model" : "non-stream",
+          reason: error.message,
         });
       }
-      // fallback 也失败，继续抛出原始错误
-    } finally {
-      if (opts.toolCtx) {
-        opts.toolCtx.currentGenerationId = prevGenId;
-      }
     }
+    const reason =
+      interrupted() ??
+      (!calls.size
+        ? "no-tool-call"
+        : stopTools.some((name) => calls.has(name))
+          ? "stop-tool"
+          : step + 1 >= maxSteps
+            ? "max-steps"
+            : undefined);
+    return reason
+      ? { kind: "stop", reason }
+      : {
+          kind: "next",
+          messages: [...JSON.parse(JSON.stringify(next)), ...corrections],
+        };
   }
 
-  // 所有降级均失败，抛出原始错误
-  throw err;
-}
-
-async function publishToolSideEffects(
-  publisher: { publish: (channel: string, message: string) => Promise<number> },
-  channel: string,
-  toolEvent: { toolName: string; output: unknown },
-) {
-  const output = toolEvent.output as Record<string, unknown>;
-
-  if (toolEvent.toolName === "renderUI") {
-    if (output.uiBlocks && Array.isArray(output.uiBlocks)) {
-      await publisher.publish(
-        channel,
-        createSSEEvent(SSEEventType.UiBlocks, {
-          data: { uiBlocks: output.uiBlocks },
-        }),
-      );
+  try {
+    for (let step = 0; step < maxSteps; step++) {
+      const stopped = interrupted();
+      if (stopped) {
+        turn.stopReason = stopped;
+        break;
+      }
+      const t0 = Date.now();
+      await send(SSEEventType.StepStart, { step, total: maxSteps, t0 });
+      turn.steps++;
+      const outcome = await runStep(step);
+      await send(SSEEventType.StepEnd, { step, durationMs: Date.now() - t0 });
+      if (outcome.kind === "stop") {
+        turn.stopReason = interrupted() ?? outcome.reason;
+        break;
+      }
+      messages.push(...outcome.messages);
     }
-  } else if (toolEvent.toolName === "pushCode") {
-    if (output.code) {
-      await publisher.publish(
-        channel,
-        createSSEEvent(SSEEventType.CodePush, {
-          data: {
-            code: output.code,
-            language: output.language,
-            instruction: output.instruction,
-          },
-        }),
-      );
-    }
-  } else if (toolEvent.toolName === "askQuestion") {
-    if (output.questions && Array.isArray(output.questions)) {
-      await publisher.publish(
-        channel,
-        createSSEEvent(SSEEventType.AskQuestion, {
-          data: {
-            questions: output.questions,
-            question: output.question,
-            nodeId: output.nodeId,
-          },
-        }),
-      );
-    }
-  } else if (toolEvent.toolName === "assessMastery") {
-    if (output.roadmapUpdate) {
-      await publisher.publish(
-        channel,
-        createSSEEvent(SSEEventType.RoadmapUpdated, {
-          data: { nodes: (output.roadmapUpdate as { nodes: unknown[] }).nodes },
-        }),
-      );
-    }
-    if (output.sessionUpdate) {
-      await publisher.publish(
-        channel,
-        createSSEEvent(SSEEventType.SessionUpdated, {
-          data: output.sessionUpdate,
-        }),
-      );
-    }
-  } else if (toolEvent.toolName === "generateRoadmap") {
-    if (output.roadmapUpdate) {
-      await publisher.publish(
-        channel,
-        createSSEEvent(SSEEventType.RoadmapUpdated, {
-          data: { nodes: (output.roadmapUpdate as { nodes: unknown[] }).nodes },
-        }),
-      );
-    }
-    if (output.sessionUpdate) {
-      await publisher.publish(
-        channel,
-        createSSEEvent(SSEEventType.SessionUpdated, {
-          data: output.sessionUpdate,
-        }),
-      );
-    }
+    if (streaming) await streamTextBlock();
+    turn.streamedBlockCount = blockIndex;
+    turn.stopReason = interrupted() ?? turn.stopReason;
+    return turn;
+  } finally {
+    clearTimeout(timer);
+    opts.abortSignal?.removeEventListener("abort", abort);
+    if (toolCtx) toolCtx.abortSignal = originalSignal;
   }
 }

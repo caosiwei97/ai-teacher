@@ -81,7 +81,7 @@ const clone = (v: unknown) => JSON.parse(JSON.stringify(v));
 async function loadInterviewScope(sessionId: string): Promise<string[]> {
   const session = await prisma.session.findUnique({
     where: { id: sessionId },
-    include: { roadmap: { include: { nodes: { orderBy: { index: "asc" } } } } },
+    select: { roadmap: { include: { nodes: { orderBy: { index: "asc" } } } } },
   });
   return (session?.roadmap?.nodes ?? [])
     .filter((n) => n.status === "mastered")
@@ -94,7 +94,10 @@ const DELEGATE_ERROR_MSG =
 export const InterviewService = {
   /** 取/建 in_progress 面试记录（设定阶段，幂等）。chat-turn 每轮调用注入 prompt。
    *  主题课程化 Phase 1：创建时快照面试范围 scopeNodeIds（已掌握节点），演进而非新增平行表 */
-  async startOrGet(sessionId: string, difficulty: Difficulty = "medium"): Promise<InterviewResult> {
+  async startOrGet(
+    sessionId: string,
+    difficulty: Difficulty = "medium",
+  ): Promise<InterviewResult> {
     if (!prisma.interviewResult) {
       throw new Error(DELEGATE_ERROR_MSG);
     }
@@ -142,7 +145,8 @@ export const InterviewService = {
       where: { sessionId, status: "in_progress" },
       orderBy: { createdAt: "desc" },
     });
-    if (!interview) throw new Error(`No in-progress interview for session ${sessionId}`);
+    if (!interview)
+      throw new Error(`No in-progress interview for session ${sessionId}`);
 
     const log = (interview.questionLog as QuestionLogEntry[] | null) ?? [];
     const persistedScopeNodeIds = Array.isArray(interview.scopeNodeIds)
@@ -184,7 +188,11 @@ export const InterviewService = {
           difficulty: interview.difficulty as Difficulty,
           streak: interview.streak,
         }
-      : adjustDifficulty(interview.difficulty as Difficulty, interview.streak, input.isCorrect);
+      : adjustDifficulty(
+          interview.difficulty as Difficulty,
+          interview.streak,
+          input.isCorrect,
+        );
 
     await prisma.interviewResult.update({
       where: { id: interview.id },
@@ -204,22 +212,39 @@ export const InterviewService = {
   },
 
   /** 复盘：computeTotalScore + 薄弱点 + 改进建议，置 completed（spec §4.1 复盘） */
-  async finalize(sessionId: string, input: FinalizeInput): Promise<FinalizeResult> {
+  async finalize(
+    sessionId: string,
+    input: FinalizeInput,
+    attemptId?: string,
+  ): Promise<FinalizeResult> {
     if (!prisma.interviewResult) {
       throw new Error(DELEGATE_ERROR_MSG);
     }
-    const interview = await prisma.interviewResult.findFirst({
-      where: { sessionId, status: "in_progress" },
-      orderBy: { createdAt: "desc" },
-    });
-    if (!interview) throw new Error(`No in-progress interview for session ${sessionId}`);
+    const interview = attemptId
+      ? await prisma.interviewResult.findFirst({
+          where: { id: attemptId, sessionId },
+        })
+      : await prisma.interviewResult.findFirst({
+          where: { sessionId, status: "in_progress" },
+          orderBy: { createdAt: "desc" },
+        });
+    if (interview?.status === "completed")
+      return {
+        totalScore: interview.totalScore,
+        weakPoints: (interview.weakPoints as string[] | null) ?? [],
+        improvement: interview.improvement ?? "",
+        questionCount:
+          (interview.questionLog as QuestionLogEntry[] | null)?.length ?? 0,
+      };
+    if (!interview)
+      throw new Error(`No in-progress interview for session ${sessionId}`);
 
     const log = (interview.questionLog as QuestionLogEntry[] | null) ?? [];
     const scoredLog = log.filter((q) => !q.exploratory);
     const totalScore = computeTotalScore(scoredLog.map((q) => q.score));
 
     await prisma.interviewResult.update({
-      where: { id: interview.id },
+      where: { id: interview.id, status: "in_progress" },
       data: {
         totalScore,
         weakPoints: clone(input.weakPoints),
