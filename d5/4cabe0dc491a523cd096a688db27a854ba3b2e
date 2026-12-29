@@ -1,0 +1,43 @@
+scripts/local-tools.test.mjs
+  250667669e8e5205 1-111
+scripts/doctor.mjs
+  250667669e8e5205 91-94
+packages/shared/src/services/port-config.test.ts
+  250667669e8e5205 22-24
+packages/shared/src/services/port-config.ts
+  250667669e8e5205 12-13,21
+apps/server/src/origin.test.ts
+  250667669e8e5205 1-91
+vitest.config.ts
+  250667669e8e5205 7
+scripts/environment.test.mjs
+  250667669e8e5205 1-61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.9.9",
+  "base_commit_sha": "d54cabe0dc491a523cd096a688db27a854ba3b2e",
+  "prompts": {
+    "250667669e8e5205": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c069-933c-7451-b192-3d6f79483da5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "caosiwei97 <46233693+caosiwei97@users.noreply.github.com>",
+      "messages": [],
+      "total_additions": 348,
+      "total_deletions": 79,
+      "accepted_lines": 274,
+      "overriden_lines": 0,
+      "messages_url": "https://gitai.cvte.com/cas/3b2e416ece66a72edd45618b472fb37e4da55c0c4f0d934408e1f9ffd9496064",
+      "token_usage": {
+        "input_tokens": 130284,
+        "output_tokens": 26937,
+        "cache_read_tokens": 5296925,
+        "cache_creation_tokens": null,
+        "total_cost": null
+      }
+    }
+  }
+}
